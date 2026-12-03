@@ -57,7 +57,6 @@ try {
     return structuredClone(store.state);
   });
   const route = async (section, chapter = 'ch3', view = '') => {
-    if (!CONTENT.chapters[chapter] && !view) view = { textbook: 'summary', study: 'examreview', practice: 'cards' }[section] || '';
     const hash = `#/${section}/${chapter}${view ? `/${view}` : ''}`;
     if (await page.evaluate(value => location.hash === value, hash)) return;
     await page.evaluate(value => { location.hash = value; }, hash);
@@ -92,7 +91,7 @@ try {
     await page.locator('#modePanelDashboard h1').waitFor();
     assert.equal(await page.locator('#startup-error').isVisible(), false);
     assert.equal(await page.locator('#main-navigation [data-section]').count(), 6);
-    assert.equal(await page.locator('#chapter-select option').count(), 8);
+    assert.equal(await page.locator('#chapter-select option').count(), 10);
     assert.equal((await page.request.get(`${base}missing-module.js`)).status(), 404);
   });
 
@@ -114,6 +113,68 @@ try {
     await page.locator('#course-search').fill('');
   });
 
+  await step('Notebook shows every supplied lesson and wrap-up verbatim', async () => {
+    for (const id of CONTENT.course.chapters) {
+      await route('notebook', id);
+      const reading = page.locator('#p-notebook .source-reading');
+      await reading.waitFor();
+      const lessons = CONTENT.learningObjectives.filter(lo => lo.chapterId === id);
+      assert.equal(await reading.locator('section.lo').count(), lessons.length);
+      for (const lo of lessons) {
+        const blocks = CONTENT.loProse[lo.code];
+        const actual = reading.locator(`[id="source-${lo.id}"] .lo-section`);
+        assert.equal(await actual.count(), blocks.length);
+        assert.ok(await actual.evaluateAll((elements, blocks) => elements.every((element, index) => {
+          const source = document.createElement('div');
+          source.innerHTML = blocks[index].html;
+          const rendered = element.cloneNode(true);
+          rendered.querySelector('h4.section-heading').remove();
+          for (const term of rendered.querySelectorAll('.term[data-cid]')) {
+            term.removeAttribute('tabindex');
+            term.removeAttribute('role');
+          }
+          return rendered.innerHTML.trim() === source.innerHTML.trim();
+        }), blocks), `Companion prose preserved for ${lo.id}`);
+      }
+      assert.ok(await reading.locator('.wrapup-card').first().evaluate((element, html) => {
+        const source = document.createElement('div');
+        source.innerHTML = html;
+        const rendered = element.cloneNode(true);
+        for (const term of rendered.querySelectorAll('.term[data-cid]')) {
+          term.removeAttribute('tabindex');
+          term.removeAttribute('role');
+        }
+        return rendered.innerHTML.trim() === source.innerHTML.trim();
+      }, CONTENT.chapterWrapUp[id].html));
+      assert.equal(await reading.locator('article.card').count(), CONTENT.caseStudies.filter(item => item.chapterId === id).length);
+      assert.equal(await reading.locator('[aria-label="Glossary"] details').count(), CONTENT.concepts.filter(item => item.chapterId === id).length);
+    }
+  });
+
+  await step('Chapters 9 and 10 expose Notebook, worked examples and the full quiz bank', async () => {
+    for (const id of ['ch9', 'ch10']) {
+      await route('notebook', id);
+      const term = page.locator('#p-notebook .source-reading .term[data-cid]').first();
+      const concept = await term.getAttribute('data-cid');
+      await term.press('Enter');
+      await page.locator(`[id="source-term-${concept}"][open]`).waitFor();
+      await page.evaluate(() => { window.print = () => {}; });
+      await page.getByRole('button', { name: 'Print notebook' }).click();
+      assert.equal(await page.locator('#printArea .source-reading section.lo').count(), CONTENT.learningObjectives.filter(lo => lo.chapterId === id).length);
+      await route('homework', id);
+      assert.equal(await page.locator('#p-homework .source-reading article').count(), CONTENT.caseStudies.filter(item => item.chapterId === id).length);
+      await page.getByRole('button', { name: 'Practice questions' }).click();
+      await page.locator('#qs-count').selectOption('999');
+      await page.locator('[data-action="quizBegin"]').click();
+      const count = CONTENT.quiz.filter(question => question.chapterId === id).length;
+      assert.ok((await page.locator('#modePanelPractice .panel-header').innerText()).includes(`Q 1/${count}`));
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await route('notebook', 'ch10');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
   await step('All 57 Write This Down sections retain immediately related homework', async () => {
     let total = 0;
     for (const chapter of NOTEBOOK_CHAPTERS) {
@@ -129,7 +190,6 @@ try {
       assert.match(await notes.first().innerText(), /Write this down/i);
     }
     assert.equal(total, 57);
-    for (const id of ['ch1', 'ch2']) { await route('notebook', id); assert.match(await page.locator('#p-notebook').innerText(), /No notebook|not supplied|not yet/i); }
   });
 
   await step('Notebook and homework completion share solved state with worked solutions', async () => {
@@ -269,10 +329,10 @@ try {
     await page.setViewportSize({ width: 1440, height: 1000 });
     for (const id of ['ch7', 'ch8']) {
       const chapter = NOTEBOOK_CHAPTERS.find(c => c.id === id);
-      await route('textbook', id);
+      await route('textbook', id, 'summary');
       assert.equal(await page.locator('#companion-suite').isVisible(), false);
       assert.ok((await page.locator('#p-summary').innerText()).length > 1000);
-      await route('study', id);
+      await route('study', id, 'examreview');
       assert.match(await page.locator('#p-examreview h2').innerText(), new RegExp(chapter.title));
       await page.locator('#p-examreview [data-exchk]').first().check();
       await route('study', id, 'slides');
@@ -299,7 +359,7 @@ try {
   await step('New chapter flashcards and all 32 quiz questions save and export together', async () => {
     const before = (await state()).notebook.quizHistory.length;
     for (const id of ['ch7', 'ch8']) {
-      await route('practice', id);
+      await route('practice', id, 'cards');
       await page.locator('#fcFlip').click();
       assert.equal(await page.locator('#fcCard.back').count(), 1);
       await page.locator('#fcGot').click();
@@ -331,12 +391,11 @@ try {
     assert.equal(await page.locator('#p-notebook .hl').count(), 1);
     await route('dashboard', 'ch1');
     assert.match(await page.locator('.shared-dashboard').innerText(), /\/57/);
-    assert.equal(await page.locator('.shared-dashboard [data-open-section="notebook"]').count(), 6);
+    assert.equal(await page.locator('.shared-dashboard [data-open-section="notebook"]').count(), 10);
     await page.locator('.shared-dashboard [data-open-section="textbook"][data-chapter="ch8"]').click();
-    assert.equal(await page.locator('#p-summary').isVisible(), true);
+    assert.equal(await page.locator('#chapter-ch8').isVisible(), true);
     await route('dashboard', 'ch7');
-    assert.equal(await page.locator('#p-dashboard').isVisible(), true);
-    assert.equal(await page.locator('#companion-suite').isVisible(), false);
+    assert.equal(await page.locator('#modePanelDashboard').isVisible(), true);
     await page.setViewportSize({ width: 390, height: 844 });
     await route('notebook', 'ch8');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));

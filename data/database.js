@@ -9,19 +9,26 @@ const NOTEBOOK_OBJECTIVE_MAP = {
   ch5: { '5.8': ['lo5.8', 'lo5.9'], '5.13': ['lo5.13', 'lo5.14'] },
   ch6: { '6.6': ['lo6.5'], '6.7': ['lo6.5'], '6.8': ['lo6.7-notebook'], '6.9': ['lo6.8-notebook'] },
 };
-const notebookOnlyChapters = NOTEBOOK_CHAPTERS.filter(chapter => !COURSE_CONTENT.chapters[chapter.id]);
+const chapterEightCrosswalk = {
+  '8.1': ['lo8.1'], '8.2': ['lo8.2'], '8.3': ['lo8.3'],
+  '8.4': ['lo8.3'], '8.5': ['lo8.4'], '8.6': ['lo8.3', 'lo8.4'], '8.7': ['lo8.4'],
+};
 const supplementalTopics = [
-  // Keep the existing canonical IDs as the uploaded Notebook corrects its labels.
-  ...['6.8', '6.9'].map((code, index) => ({ chapterId: 'ch6', code, id: `lo6.${index + 7}-notebook` })),
-  ...notebookOnlyChapters.flatMap(chapter => chapter.notebook.map(note => ({ chapterId: chapter.id, code: note.num, id: `lo${note.num}-notebook` }))),
+  // Retain the legacy Notebook topic IDs for existing records and links.
+  ...['6.8', '6.9'].map((code, index) => ({ chapterId: 'ch6', code, id: `lo6.${index + 7}-notebook`, companionIds: [] })),
+  ...NOTEBOOK_CHAPTERS.filter(chapter => chapter.id === 'ch7' || chapter.id === 'ch8')
+    .flatMap(chapter => chapter.notebook.map(note => ({
+      chapterId: chapter.id, code: note.num, id: `lo${note.num}-notebook`,
+      companionIds: chapter.id === 'ch7' ? [`lo${note.num}`] : chapterEightCrosswalk[note.num],
+    }))),
 ];
-const supplementalObjectives = supplementalTopics.map(({ chapterId, code, id }) => {
+const supplementalObjectives = supplementalTopics.map(({ chapterId, code, id, companionIds }) => {
   const note = NOTEBOOK_CHAPTERS.find(chapter => chapter.id === chapterId).notebook.find(section => section.num === code);
   if (!NOTEBOOK_OBJECTIVE_MAP[chapterId]) NOTEBOOK_OBJECTIVE_MAP[chapterId] = {};
-  NOTEBOOK_OBJECTIVE_MAP[chapterId][code] = [id];
+  NOTEBOOK_OBJECTIVE_MAP[chapterId][code] = [id, ...companionIds];
   return { id, code: id.slice(2), chapterId, text: note.title, sections: [code], keyConcepts: [], supplemental: true,
     provenance: { source: SOURCE_NOTEBOOK, section: code, kind: 'supplemental-notebook-topic' },
-    mappingNote: 'This supplied Notebook topic has no Companion objective. Its source label and provenance are preserved.' };
+    mappingNote: 'This topic retains its original Notebook label and provenance.' };
 });
 const learningObjectives = [...COURSE_CONTENT.learningObjectives, ...supplementalObjectives];
 const objectiveById = new Map(learningObjectives.map(objective => [objective.id, objective]));
@@ -58,17 +65,8 @@ const provenance = (source, path) => ({ source, path });
 const link = (ids, linkStatus = 'section') => ({ learningObjectiveIds: [...new Set(ids)], linkStatus: ids.length ? linkStatus : 'unmapped' });
 const parseHomework = value => String(value).split('|')[0];
 
-const course = { ...COURSE_CONTENT.course, chapters: [...COURSE_CONTENT.course.chapters, ...notebookOnlyChapters.map(chapter => chapter.id)] };
-const chapterSources = {
-  ...COURSE_CONTENT.chapters,
-  ...Object.fromEntries(notebookOnlyChapters.map(chapter => [chapter.id, {
-    id: chapter.id, number: Number(chapter.id.slice(2)), title: chapter.title.replace(/^Chapter \d+:\s*/, ''),
-    week: Number(chapter.id.slice(2)), courseId: course.id, sections: chapter.notebook.map(note => note.num),
-    learningObjectives: chapterObjectives(chapter.id), supplemental: true,
-    provenance: provenance(SOURCE_NOTEBOOK, chapter.id),
-  }])),
-};
-const chapters = Object.fromEntries(Object.entries(chapterSources).map(([id, chapter]) => [id, {
+const course = COURSE_CONTENT.course;
+const chapters = Object.fromEntries(Object.entries(COURSE_CONTENT.chapters).map(([id, chapter]) => [id, {
   ...chapter, learningObjectiveIds: chapterObjectives(id),
   notebookChapterId: NOTEBOOK_CHAPTERS.some(item => item.id === id) ? id : null,
 }]));

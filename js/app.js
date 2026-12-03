@@ -1,4 +1,4 @@
-import { CONTENT, DB, getNotebookChapter } from '../data/database.js';
+import { DB, getNotebookChapter } from '../data/database.js';
 import { store, createStore } from './core/store.js';
 import { mountCompanion, escapeHTML } from './companion/index.js';
 import { mountNotebookSuite } from './notebook/index.js';
@@ -7,7 +7,7 @@ const sections = ['dashboard', 'textbook', 'notebook', 'homework', 'study', 'pra
 const tools = {
   dashboard: [['', 'Course dashboard'], ['progress', 'Study progress & highlights']],
   textbook: [['', 'Textbook & glossary'], ['summary', 'Notebook source summary']],
-  notebook: [['', 'Write This Down']],
+  notebook: [['', 'Full chapter material']],
   homework: [['', 'Problems & worked solutions']],
   study: [['', 'Guided study'], ['examreview', 'Exam review'], ['slides', 'Lecture slides'], ['video', 'Videos']],
   practice: [['', 'Study Companion tools'], ['cards', 'Notebook flashcards'], ['quiz', 'Notebook quiz']]
@@ -21,12 +21,9 @@ let current = {
   companion,
   notebook,
   messageTimer;
-// Notebook-only chapters use their supplied summaries, reviews and practice.
-// Keep the Companion source intact rather than inventing textbook content.
 function chapterTools(section, chapterId) {
-  if (CONTENT.chapters[chapterId]) return tools[section];
-  if (['textbook', 'study', 'practice'].includes(section)) return tools[section].filter(([view]) => view !== '');
-  return tools[section];
+  const available = tools[section];
+  return getNotebookChapter(chapterId) ? available : available.filter(([view]) => !view || view === 'progress');
 }
 function notify(message, persist = false) {
   clearTimeout(messageTimer);
@@ -100,7 +97,8 @@ function notebookNavigate(section, id, anchor) {
     slides: ['study', 'slides'],
     video: ['study', 'video'],
     cards: ['practice', 'cards'],
-    quiz: ['practice', 'quiz']
+    quiz: ['practice', 'quiz'],
+    'companion-practice': ['practice', '']
   }[section] || ['notebook', ''];
   const lo = anchor && DB.learningObjectives.find(x => x.id === anchor);
   if (section === 'textbook' && lo?.supplemental) {
@@ -109,6 +107,7 @@ function notebookNavigate(section, id, anchor) {
   }
   navigate(mapped[0], id, mapped[1], anchor);
   if (section === 'textbook' && anchor) companion.jumpToLO(anchor);
+  if (section === 'companion-practice') companion.context.setPracticeTab('quiz');
 }
 function decorateDashboard(panel) {
   if (!notebook) return;
@@ -130,7 +129,7 @@ function decorateDashboard(panel) {
   const attempts = [...store.state.companion.quizAttempts, ...store.state.notebook.quizHistory];
   const block = document.createElement('section');
   block.className = 'shared-dashboard';
-  block.innerHTML = `<h2>Notebook, homework &amp; practice</h2><div class="shared-stats"><div class="shared-stat"><strong>${total.secD}/${total.secT}</strong>Notebook sections written</div><div class="shared-stat"><strong>${total.hwD}/${total.hwT}</strong>Related homework items solved</div><div class="shared-stat"><strong>${attempts.length ? Math.round(100 * attempts.filter(x => x.correct).length / attempts.length) + '%' : '—'}</strong>Accuracy across both practice collections</div></div><div class="grid grid-2">${stats.map(s => `<div class="card"><b>Chapter ${DB.chapters[s.id].number}</b><p class="small-muted">${s.secT ? `Notebook ${s.secD}/${s.secT} · Homework ${s.hwD}/${s.hwT}` : 'Textbook and study tools available. No notebook source was supplied for this chapter.'}</p><button class="btn small" data-open-section="textbook" data-chapter="${s.id}">${CONTENT.chapters[s.id] ? 'Read textbook' : 'Read chapter summary'}</button>${s.secT ? `<button class="btn secondary small" data-open-section="notebook" data-chapter="${s.id}">Open notebook</button>` : ''}</div>`).join('')}</div>`;
+  block.innerHTML = `<h2>Notebook, homework &amp; practice</h2><div class="shared-stats"><div class="shared-stat"><strong>${total.secD}/${total.secT}</strong>Notebook sections written</div><div class="shared-stat"><strong>${total.hwD}/${total.hwT}</strong>Related homework items solved</div><div class="shared-stat"><strong>${attempts.length ? Math.round(100 * attempts.filter(x => x.correct).length / attempts.length) + '%' : '—'}</strong>Accuracy across both practice collections</div></div><div class="grid grid-2">${stats.map(s => `<div class="card"><b>Chapter ${DB.chapters[s.id].number}</b><p class="small-muted">${s.secT ? `Notebook ${s.secD}/${s.secT} · Homework ${s.hwD}/${s.hwT}` : 'Full Study Companion material is available in Notebook.'}</p><button class="btn small" data-open-section="textbook" data-chapter="${s.id}">Read textbook</button><button class="btn secondary small" data-open-section="notebook" data-chapter="${s.id}">Open notebook</button></div>`).join('')}</div>`;
   panel.append(block);
 }
 function closeMenu() {
@@ -146,7 +145,7 @@ function renderRoute(anchor) {
   try {
     $('#module-tools').innerHTML = chapterTools(current.section, current.chapterId).map(([view, label]) => `<button data-view="${view}" aria-pressed="${view === current.view}">${label}</button>`).join('');
     sidebar();
-    const nb = (!CONTENT.chapters[current.chapterId] && current.section === 'dashboard' && !current.view) || ['notebook', 'homework'].includes(current.section) || ['summary', 'examreview', 'slides', 'video', 'cards', 'quiz'].includes(current.view);
+    const nb = ['notebook', 'homework'].includes(current.section) || ['summary', 'examreview', 'slides', 'video', 'cards', 'quiz'].includes(current.view);
     if (nb) {
       companion.hide();
       $('#notebook-suite').hidden = false;
@@ -224,8 +223,12 @@ try {
     if (!b) return;
     const lo = DB.learningObjectives.find(x => x.id === b.dataset.objective);
     if (lo?.supplemental) navigate('notebook', lo.chapterId, '', lo.id);else {
-      navigate('textbook');
-      companion.jumpToLO(b.dataset.objective);
+      if (current.section === 'notebook') {
+        navigate('notebook', lo.chapterId, '', `source-${lo.id}`);
+      } else {
+        navigate('textbook', lo.chapterId);
+        companion.jumpToLO(lo.id);
+      }
     }
   });
   $('#companion-suite').addEventListener('click', e => {
@@ -279,7 +282,7 @@ try {
     applyTheme();
   });
   $('#settings-button').addEventListener('click', () => {
-    if ($('#companion-suite').hidden) navigate('dashboard', current.chapterId, CONTENT.chapters[current.chapterId] ? '' : 'progress');
+    if ($('#companion-suite').hidden) navigate('dashboard', current.chapterId);
     companion.settings();
   });
   $('#export-backup').addEventListener('click', exportBackup);

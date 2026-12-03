@@ -1,9 +1,12 @@
+import { DB } from '../../data/database.js';
+
 /** One browser-local progress record for every FIN 303 feature. */
 export const STORAGE_KEY = 'fin303_mastery_studio_v1';
 export const BACKUP_FORMAT = 'fin303-course-mastery-studio';
 export const SCHEMA_VERSION = 1;
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const THEMES = new Set(['auto', 'light', 'dark']);
+const CHAPTER_IDS = new Set(DB.course.chapters);
 const SECTIONS = new Set(['dashboard', 'textbook', 'notebook', 'homework', 'study', 'practice', 'progress']);
 const NOTEBOOK_NUMBERING_VERSION = 2;
 const NOTEBOOK_SECTION_RENUMBERING = {
@@ -156,7 +159,7 @@ function normalizeState(input) {
   }
   notebook.sectionNumberingVersion = NOTEBOOK_NUMBERING_VERSION;
   assert(THEMES.has(result.settings.theme), 'unsupported theme.');
-  assert(/^ch[1-8]$/.test(result.navigation.chapterId), 'unsupported chapter.');
+  assert(CHAPTER_IDS.has(result.navigation.chapterId), 'unsupported chapter.');
   assert(SECTIONS.has(result.navigation.section), 'unsupported section.');
   return result;
 }
@@ -252,7 +255,7 @@ export function createStore(options = {}) {
     importBackup,
     reset() { replaceInPlace(state, defaultState()); save('reset'); return state; },
     setNavigation(chapterId, section) {
-      assert(/^ch[1-8]$/.test(chapterId) && SECTIONS.has(section), 'unsupported navigation.');
+      assert(CHAPTER_IDS.has(chapterId) && SECTIONS.has(section), 'unsupported navigation.');
       state.navigation.chapterId = chapterId; state.navigation.section = section; save('navigation');
     },
     setTheme(theme) { assert(THEMES.has(theme), 'unsupported theme.'); state.settings.theme = theme; save('theme'); },

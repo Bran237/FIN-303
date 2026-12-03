@@ -28,14 +28,14 @@ Keep `assets`, `css`, `js`, and `data` beside `index.html`. All application asse
 | --- | --- |
 | Dashboard | Course progress, chapter mastery, learning objectives, weekly goals, and shared notebook/homework totals |
 | Textbook | Full chapter readings, original quotations, worked examples, glossary, concept popups, and saved highlighting |
-| Notebook | “Write This Down,” optional explanations, completion checks, review flags, and each section’s related homework immediately afterward |
+| Notebook | Full Companion readings, formulas, examples, and glossary entries, plus the supplied “Write This Down” notes and related homework |
 | Homework | Original problem statements, worked solutions, calculator instructions, assignment labels, and solved-state tracking |
 | Study | Guided reading, complete term review, flashcards, chapter quizzes, and correction of missed questions |
 | Practice | Flashcards, quizzes, matching, crossword, active recall, concept cards, mini games, exam preparation, weak areas, and study sessions |
 
 Supplied summaries, lecture slides, homework cross-links, timestamped video links, exam-review checklists, printable notes, and the Notebook’s own card/quiz decks remain available through the section tools.
 
-The studio covers Chapters 1–8. The Companion supplies textbook prose and its study tools for Chapters 1–6; the uploaded Notebook supplies Chapters 3–8. Chapters 7–8 include bond valuation, risk and return, notes, worked homework, flashcards, quizzes, lecture slides, and exam reviews. For those chapters, Textbook opens the supplied chapter summary, Study opens the Notebook review, and Practice opens the Notebook cards. Chapters 1–2 retain a clear notice that no Notebook material was supplied.
+The studio covers Chapters 1–10. Textbook, Notebook, Study, and Practice use the full educational content from the uploaded Financial Management Study Companion. Notebook starts with the original chapter readings, including tables, formulas, case studies, and glossary details. For Chapters 3–8, jump to the separate Notebook Study Guide notes and homework using the button above the reading. The Notebook print view includes both sources when available.
 
 Search includes Companion concepts and Notebook topics, terms, and formulas. Notebook section labels follow the updated upload, including corrected Chapter 5–6 numbering. Notices about missing homework, textbook material, and video coverage are retained.
 

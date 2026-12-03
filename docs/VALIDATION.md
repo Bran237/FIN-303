@@ -2,7 +2,13 @@
 
 The supplied Study Companion and Notebook were examined before migration. Their educational data was extracted without rewriting textbook prose, original quotations, notes, questions, or worked solutions. `data/provenance.json` records source fingerprints and collection counts; data tests compare the migrated objects against independently extracted fingerprints.
 
-The updated central registry contains eight chapters, 42 original learning objectives plus 22 explicitly identified supplemental Notebook topics, 57 Notebook sections, 114 homework records, 237 quiz questions, 481 flashcards, 510 formula records, and 126 summaries across both source collections. Formula records retain their source context rather than deduplicating away explanations.
+The updated central registry contains ten chapters, 79 Companion learning objectives plus 22 supplemental Notebook topics, 57 Notebook sections, 114 homework records, 556 quiz questions, 687 flashcards, 567 formula records, and 200 reading and summary records across both source collections. Formula records retain their source context rather than deduplicating away explanations.
+
+## Checks for the full Companion import
+
+- `npm test` passed 27 tests, including exact source fingerprints and navigation and backup support for Chapters 9 and 10.
+- `npm run test:browser` passed 17 browser groups, including verbatim Notebook readings for every chapter, Chapter 9 and 10 worked examples, print views, complete chapter quizzes, and the existing Notebook progress flows.
+- `npm run test:advanced` passed nine browser groups covering practice tools, games, exams, highlighting, and guided study.
 
 ## Checks for the Chapters 3–8 Notebook update
 
@@ -24,7 +30,7 @@ These checks ran against the working checkout with system Chromium. Publication 
 
 ## Preserved source limitations
 
-The updated source Notebook contains Chapters 3–8; the Companion remains unchanged with Chapters 1–6. The Studio indicates that Chapters 1–2 have no supplied Notebook notes or homework. Chapters 7–8 use the supplied Notebook summaries, exam review, cards, and quizzes rather than invented Companion prose or tools. Existing notices about unavailable source problems and textbook material are retained. The supplied video transcript has no Chapter 7–8 coverage, and those chapters retain that notice.
+The Companion covers Chapters 1–10 and the separate Notebook Study Guide covers Chapters 3–8. Browser checks compare every Companion reading and wrap-up in Notebook to the source markup. Existing Notebook notes, worked homework, practice decks, and source-specific notices are preserved for Chapters 3–8.
 
 Progress is browser-local, with portable backups. Automatic shared Firebase synchronization is replaced to meet the requirement for GitHub Pages without a backend. Same-origin legacy browser data migrates automatically, including corrected Chapter 5–6 section keys and already-migrated Notebook records; an uploaded HTML file cannot include another origin's separately stored browser progress.
 

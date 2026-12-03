@@ -6,6 +6,7 @@ import { installNotebook } from './notebook.js';
 import { installResources } from './resources.js';
 import { installExam } from './exam.js';
 import { installPractice } from './practice.js';
+import { companionExamples } from './source-reading.js';
 const PANELS = ['dashboard', 'notebook', 'examreview', 'cards', 'quiz', 'summary', 'slides', 'video', 'homework'];
 const LABELS = {
   dashboard: 'Notebook progress',
@@ -143,7 +144,7 @@ export function mountNotebookSuite(host, {
   ctx.goTo = (chapterId, section, anchor) => navigate(section, chapterId, anchor);
   ctx.flash = flash;
   ctx.printChapter = () => {
-    if (!ctx.ch) return;
+    if (!getChapter(ctx.chapterId)) return;
     ctx.buildPrint();
     document.body.classList.add('notebook-printing');
     try {
@@ -189,20 +190,26 @@ export function mountNotebookSuite(host, {
     });
   }
   function renderAll() {
-    if (!ctx.ch) return;
-    ctx.SM = ctx.buildSlideMap();
-    ctx.SECOF = ctx.buildSecOf();
-    ctx.renderSummary();
-    ctx.renderSlides();
-    ctx.renderHomework();
+    if (!ctx.chapterId) return;
+    if (ctx.ch) {
+      ctx.SM = ctx.buildSlideMap();
+      ctx.SECOF = ctx.buildSecOf();
+      ctx.renderSummary();
+      ctx.renderSlides();
+      ctx.renderHomework();
+      ctx.renderExamReview();
+      ctx.renderDashboard();
+      ctx.fcBuild();
+      ctx.fcRender();
+      ctx.qzReset();
+      ctx.qzRender();
+      ctx.renderVideo();
+    }
     ctx.renderNotebook();
-    ctx.renderExamReview();
-    ctx.renderDashboard();
-    ctx.fcBuild();
-    ctx.fcRender();
-    ctx.qzReset();
-    ctx.qzRender();
-    ctx.renderVideo();
+    for (const term of ctx.$('#p-notebook').querySelectorAll('.source-reading .term[data-cid]')) {
+      term.tabIndex = 0;
+      term.setAttribute('role', 'button');
+    }
     annotate();
   }
   ctx.renderAll = renderAll;
@@ -212,12 +219,13 @@ export function mountNotebookSuite(host, {
     ctx.chapterId = chapterId;
     ctx.ch = chapter || null;
     restoreCards();
-    if (chapter) renderAll();
+    renderAll();
   }
   ctx.setChapter = setChapter;
   function renderSubnav() {
     let destinations = ctx.curTab === 'notebook' ? ['examreview', 'slides', 'video'] : ['cards', 'quiz'].includes(ctx.curTab) ? ['examreview'] : ['summary', 'slides', 'video', 'homework'].includes(ctx.curTab) ? ['notebook'] : ['notebook', 'cards', 'quiz'];
     if (!onNavigate) destinations = PANELS.filter(x => x !== ctx.curTab && x !== 'dashboard');
+    if (!ctx.ch) destinations = destinations.filter(name => name === 'notebook');
     ctx.$('.suite-subnav').innerHTML = destinations.map(name => `<button type="button" class="btn" data-suite-tab="${name}">${LABELS[name]}</button>`).join('');
   }
   function show(section = 'notebook', chapterId = ctx.chapterId || 'ch3', anchor) {
@@ -228,9 +236,10 @@ export function mountNotebookSuite(host, {
     });
     renderSubnav();
     const panel = ctx.$(`#p-${ctx.curTab}`);
-    if (!ctx.ch) {
-      panel.innerHTML = `<div class="suite-empty"><h2>${LABELS[ctx.curTab]}</h2><p>No notebook or homework source material was supplied for ${escapeHTML(getChapter(chapterId)?.title || chapterId)}. Its supplied textbook content and study tools remain available.</p><button type="button" class="btn primary" data-empty-textbook="${escapeHTML(chapterId)}">Read this chapter in Textbook</button></div>`;
-      panel.dataset.chapterId = chapterId;
+    if (!ctx.ch && ctx.curTab === 'homework') {
+      panel.innerHTML = `${companionExamples(chapterId)}
+        <div class="nbactions"><button type="button" class="btn" data-suite-tab="notebook">Full chapter material</button>
+        <button type="button" class="btn" data-suite-tab="companion-practice">Practice questions</button></div>`;
     } else if (ctx.curTab === 'cards') ctx.fcRender();
     if (anchor) {
       const note = DB.notebooks.find(item => item.chapterId === chapterId && (item.id === anchor || item.learningObjectiveIds.includes(anchor)));
@@ -250,7 +259,26 @@ export function mountNotebookSuite(host, {
       ...EMPTY
     };
   }
+  function openSourceTerm(term) {
+    const definition = ctx.dom.getElementById(`source-term-${term.dataset.cid}`);
+    if (!definition) return;
+    definition.open = true;
+    definition.querySelector('summary').focus();
+    definition.scrollIntoView({ block: 'start' });
+  }
+  const sourceTerm = '.source-reading .term[data-cid]';
+  listen(root, 'keydown', event => {
+    const term = event.target.closest?.(sourceTerm);
+    if (!term || (event.key !== 'Enter' && event.key !== ' ')) return;
+    event.preventDefault();
+    openSourceTerm(term);
+  });
   listen(root, 'click', event => {
+    const term = event.target.closest?.(sourceTerm);
+    if (term) {
+      openSourceTerm(term);
+      return;
+    }
     const target = event.target.closest?.('button,a');
     if (!target) return;
     const tab = target.closest('[data-suite-tab]');
@@ -264,9 +292,11 @@ export function mountNotebookSuite(host, {
       navigate('textbook', lo.dataset.chapter, lo.dataset.courseLo);
       return;
     }
-    const empty = target.closest('[data-empty-textbook]');
-    if (empty) {
-      navigate('textbook', empty.dataset.emptyTextbook);
+    const sourceJump = target.closest('[data-source-jump]');
+    if (sourceJump) {
+      const heading = ctx.dom.getElementById(sourceJump.dataset.sourceJump);
+      heading?.focus();
+      heading?.scrollIntoView({ block: 'start' });
       return;
     }
     const go = target.closest('[data-go]');
@@ -357,7 +387,7 @@ export function mountNotebookSuite(host, {
     ctx.fcRender();
   });
   listen(window, 'beforeprint', () => {
-    if (ctx.ch && !root.hidden) {
+    if (ctx.chapterId && !root.hidden) {
       ctx.buildPrint();
       document.body.classList.add('notebook-printing');
     }

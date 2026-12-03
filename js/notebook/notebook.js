@@ -1,9 +1,18 @@
+import { getChapter } from '../../data/database.js';
+import { companionReading } from './source-reading.js';
+
 // Preserved original Notebook renderers, with instance-scoped dependencies.
 export function installNotebook(ctx) {
   ctx.renderNotebook = function renderNotebook() {
-    const NB = ctx.ch.notebook;
+    const NB = ctx.ch?.notebook;
+    const chapter = getChapter(ctx.chapterId);
+    const heading = 'Chapter ' + chapter.number + ': ' + chapter.title;
+    let h = '<h2>' + heading + '</h2>';
+    h += '<div class="nbactions"><button class="btn primary" type="button" data-act="print">Print notebook</button>';
+    if (NB) h += '<button class="btn" type="button" data-source-jump="legacy-notes">Jump to notebook notes and homework</button>';
+    h += '</div>' + companionReading(ctx.chapterId);
     if (!NB) {
-      ctx.$('#p-notebook').innerHTML = '<h2>Notebook</h2><p class="hint">No notebook outline for this chapter yet.</p>';
+      ctx.$('#p-notebook').innerHTML = h;
       return;
     }
     const notes = {
@@ -12,8 +21,8 @@ export function installNotebook(ctx) {
       ch7: 'Sections 7.1 to 7.13 follow the supplied notebook. Sinking funds are not on your exam, according to the supplied slides.',
       ch8: 'Sections 8.1 to 8.7 follow the supplied notebook. Sections 8.4 to 8.7 use your professor’s slides, as marked in the source.'
     };
-    let h = '<h2>' + ctx.ch.title + '</h2>';
-    h += '<div class="nbactions"><button class="btn primary" type="button" data-act="print">Print notebook</button><button class="btn" type="button" data-act="expand">Show all solutions</button><button class="btn" type="button" data-act="collapse">Hide all solutions</button></div>';
+    h += '<h2 id="legacy-notes" tabindex="-1">Notebook notes and homework</h2>';
+    h += '<div class="nbactions"><button class="btn" type="button" data-act="expand">Show all solutions</button><button class="btn" type="button" data-act="collapse">Hide all solutions</button></div>';
     h += '<div class="progress" id="nbProg"></div>';
     h += '<p class="hint">For each section: <b>A. Write this down</b> (copy into your notebook), then <b>B. Related homework</b> (try it, then open the solution). <i>Explain it to me</i> is optional reading and is not for copying.</p>';
     if (notes[ctx.ch.id]) h += '<div class="callout">' + notes[ctx.ch.id] + '</div>';
@@ -53,8 +62,11 @@ export function installNotebook(ctx) {
   };
   ctx.buildPrint = function buildPrint() {
     const c = ctx.ch;
-    let h = '<div class="pn"><h1>FIN 303 · ' + c.title + '</h1><p class="pnsub">Notebook: essential notes followed by related worked homework</p>';
-    (c.notebook || []).forEach(sec => {
+    const chapter = getChapter(ctx.chapterId);
+    let h = '<div class="pn"><h1>FIN 303 · Chapter ' + chapter.number + ': ' + chapter.title + '</h1>';
+    h += companionReading(ctx.chapterId, { print: true });
+    if (c?.notebook) h += '<h2>Notebook notes and homework</h2>';
+    (c?.notebook || []).forEach(sec => {
       h += '<div class="pn-sec"><h2>Section ' + sec.num + ' — ' + sec.title + '</h2><h3>A. Write this down</h3><ul>';
       sec.notes.forEach(n => {
         h += '<li>' + n + '</li>';
@@ -71,7 +83,7 @@ export function installNotebook(ctx) {
       });else h += '<p><i>No homework for this section.</i></p>';
       h += '</div>';
     });
-    if (c.exam) h += '<div class="pn-sec"><h2>Exam review</h2>' + ctx.examHTML(c, {
+    if (c?.exam) h += '<div class="pn-sec"><h2>Exam review</h2>' + ctx.examHTML(c, {
       print: true
     }) + '</div>';
     h += '</div>';

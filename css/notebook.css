@@ -43,3 +43,16 @@
 #notebook-suite .suite-empty{padding:24px;border:1px solid var(--rule);border-radius:10px;}
 #notebook-suite .nbwrite, #notebook-suite .nbapply{overflow-wrap:anywhere;}
 @media print{body.notebook-printing .studio-header,body.notebook-printing .studio-sidebar,body.notebook-printing #module-tools,body.notebook-printing #companion-suite{display:none!important;}body.notebook-printing #notebook-suite>.panel,body.notebook-printing #notebook-suite>.suite-subnav{display:none!important;}body.notebook-printing #notebook-suite #printArea{display:block!important;}body.notebook-printing #notebook-suite{background:#fff;color:#000;}}
+
+#notebook-suite .source-reading{line-height:1.6;overflow-wrap:anywhere;}
+#notebook-suite .source-reading .lo-banner{background:var(--studio-active);color:var(--ink);}
+#notebook-suite .source-reading .lo-banner h3{margin:0;font-size:1.05rem;}
+#notebook-suite .source-reading .section-heading{color:var(--studio-accent-text);}
+#notebook-suite .source-reading .wrapup-card{overflow-x:auto;}
+#notebook-suite .source-reading dd{margin:0 0 .6rem;}
+#notebook-suite .source-reading .src-fold{scroll-margin-top:1rem;}
+#notebook-suite #legacy-notes{margin-top:2rem;}
+@media print{
+  #notebook-suite #printArea .source-reading{--paper:#fff;--paper-2:#f4f4f4;--card:#fff;--ink:#111;--ink-soft:#333;--rule:#bbb;--rule-soft:#ddd;--studio-active:#eee;--studio-accent-text:#111;color:#111;}
+  #notebook-suite #printArea .source-reading :is(.lo-card,.wrapup-card){overflow:visible;}
+}
