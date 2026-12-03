@@ -13,12 +13,11 @@ const conceptFields = [
   ['examQuestion', 'Possible exam question'],
 ];
 
-function renderExamples(chapterId) {
-  const cases = CONTENT.caseStudies.filter(item => item.chapterId === chapterId);
+function renderExamples(cases) {
   if (!cases.length) return '';
   return `
     <div class="wrapup-banner"><h3>Case Studies &amp; Worked Examples</h3></div>
-    <div class="wrapup-card">
+    <div class="notebook-examples">
       ${cases.map(item => `
         <article class="card">
           <h4>${escapeHTML(item.title)}</h4>
@@ -29,42 +28,73 @@ function renderExamples(chapterId) {
 }
 
 export function companionExamples(chapterId) {
-  const examples = renderExamples(chapterId);
+  const examples = renderExamples(CONTENT.caseStudies.filter(item => item.chapterId === chapterId));
   return examples ? `<section class="companion-suite source-reading">${examples}</section>` : '';
 }
 
-/** Display the supplied Companion chapter in its original reading order. */
-export function companionReading(chapterId, { print = false } = {}) {
-  const chapter = CONTENT.chapters[chapterId];
-  if (!chapter) return '';
+function sectionJump(id, label, title = label) {
+  return `<button type="button" class="chip" data-source-jump="${id}" title="${escapeHTML(title)}">${escapeHTML(label)}</button>`;
+}
 
+/** Place supplied readings and worked examples beside the corresponding Notebook notes. */
+export function companionReading(chapterId, { notes, exam, print, openSections }) {
   const idPrefix = print ? 'print-source' : 'source';
   const headingId = `${idPrefix}-${chapterId}`;
-  const readingHTML = html => print ? html.replace(/<details\b/g, '<details open') : html;
   const objectives = CONTENT.learningObjectives.filter(objective => objective.chapterId === chapterId);
-  const lessons = objectives.map(objective => {
-    const blocks = (CONTENT.loProse[objective.code] || []).map(({ heading, html }) => `
+  const cases = CONTENT.caseStudies.filter(item => item.chapterId === chapterId);
+  const toc = [];
+  const readingHTML = html => print ? html.replace(/<details\b/g, '<details open') : html;
+
+  function disclosure({ id, label, title, html, first = false }) {
+    if (print) return `<section id="print-${id}" class="pn-sec"><h3>${escapeHTML(title)}</h3>${html}</section>`;
+    toc.push(sectionJump(id, label, title));
+    const open = openSections?.has(id) ?? first;
+    return `<details class="notebook-section" id="${id}"${open ? ' open' : ''}>
+      <summary>${escapeHTML(title)}</summary>
+      ${html}
+    </details>`;
+  }
+
+  const lessons = objectives.map((objective, index) => {
+    const sourceBlocks = CONTENT.loProse[objective.code] || [];
+    const blocks = sourceBlocks.map(({ heading, html }) => `
       <div class="lo-section">
         <h4 class="section-heading">${escapeHTML(heading)}</h4>
         ${readingHTML(html)}
       </div>`).join('');
-    return `
+    const title = objective.code + ' ' + (sourceBlocks[0]?.heading || objective.text);
+    const examples = renderExamples(cases.filter(item => item.lo === objective.code));
+    const relatedNotes = notes.filter(note => note.objectiveIds.includes(objective.id));
+    const ownNotes = relatedNotes.filter(note => note.objectiveIds[0] === objective.id).map(note => note.html).join('');
+    const otherNotes = print ? '' : relatedNotes.filter(note => note.objectiveIds[0] !== objective.id).map(note =>
+      sectionJump(note.id, 'Notebook ' + note.num + ' · ' + note.title)).join('');
+    const html = `
       <section class="lo" id="${idPrefix}-${objective.id}" aria-labelledby="${idPrefix}-heading-${objective.id}">
         <div class="lo-banner">
           <h3 id="${idPrefix}-heading-${objective.id}">${objective.code} ${escapeHTML(objective.text)}</h3>
         </div>
         <div class="lo-card">${blocks}</div>
-      </section>`;
+        ${examples}
+      </section>
+      ${ownNotes}
+      ${otherNotes ? '<div class="nbtoc" aria-label="Related notebook sections">' + otherNotes + '</div>' : ''}`;
+    return disclosure({ id: `section-${objective.id}`, label: objective.code, title, html, first: index === 0 });
+  }).join('');
+
+  const supplemental = notes.filter(note => !note.objectiveIds.length).map(note => {
+    if (!print) toc.push(sectionJump(note.id, note.num, note.title));
+    return note.html;
   }).join('');
 
   const wrap = CONTENT.chapterWrapUp[chapterId];
-  const wrapUp = wrap ? `
-    <div class="wrapup-banner"><h3>${escapeHTML(wrap.title)}</h3></div>
-    <div class="wrapup-card">${readingHTML(wrap.html)}</div>` : '';
+  const wrapUp = wrap ? disclosure({
+    id: `wrapup-${chapterId}`, label: 'Wrap-up', title: wrap.title,
+    html: `<div class="wrapup-card">${readingHTML(wrap.html)}</div>`
+  }) : '';
 
   const concepts = CONTENT.concepts.filter(item => item.chapterId === chapterId)
     .sort((a, b) => a.term.localeCompare(b.term));
-  const glossary = concepts.map(concept => `
+  const glossaryTerms = concepts.map(concept => `
     <details class="src-fold" id="${idPrefix}-term-${concept.id}"${print ? ' open' : ''}>
       <summary>${escapeHTML(concept.term)}</summary>
       <dl class="src-fold-body">
@@ -73,16 +103,20 @@ export function companionReading(chapterId, { print = false } = {}) {
           <dd>${escapeHTML(concept[key])}</dd>` : '').join('')}
       </dl>
     </details>`).join('');
+  const glossary = disclosure({
+    id: `glossary-${chapterId}`, label: 'Glossary', title: 'Glossary',
+    html: `<section aria-label="Glossary">${glossaryTerms}</section>`
+  });
+  const examReview = exam ? disclosure({ ...exam, label: exam.title }) : '';
 
   return `
     <section class="companion-suite source-reading" aria-labelledby="${headingId}">
-      <h2 id="${headingId}">Full Study Companion material</h2>
+      <h2 id="${headingId}">Chapter sections</h2>
+      ${print ? '' : '<nav class="nbtoc" aria-label="Chapter sections">' + toc.join('') + '</nav>'}
       ${lessons}
+      ${supplemental}
       ${wrapUp}
-      ${renderExamples(chapterId)}
-      <section aria-label="Glossary">
-        <div class="gloss-banner"><h3>Glossary</h3></div>
-        ${glossary}
-      </section>
+      ${glossary}
+      ${examReview}
     </section>`;
 }

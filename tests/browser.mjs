@@ -62,6 +62,16 @@ try {
     await page.evaluate(value => { location.hash = value; }, hash);
     await page.waitForFunction(({ section, chapter, view }) => document.querySelector('#chapter-select')?.value === chapter && document.querySelector(`#main-navigation [data-section="${section}"]`)?.getAttribute('aria-current') === 'page' && document.querySelector(`#module-tools [data-view="${view}"]`)?.getAttribute('aria-pressed') === 'true', { section, chapter, view });
   };
+  const openNotebookNote = async note => {
+    const closed = await note.evaluate(element => {
+      const ids = [];
+      for (let details = element.closest('details'); details; details = details.parentElement.closest('details')) {
+        if (!details.open) ids.unshift(details.id);
+      }
+      return ids;
+    });
+    for (const id of closed) await page.locator(`#p-notebook [id="${id}"] > summary`).click();
+  };
   const importFile = async raw => {
     const dialog = page.waitForEvent('dialog').then(dialog => dialog.accept());
     await page.locator('#backup-file').setInputFiles({ name: 'fin303-progress.json', mimeType: 'application/json', buffer: Buffer.from(raw) });
@@ -120,6 +130,7 @@ try {
       await reading.waitFor();
       const lessons = CONTENT.learningObjectives.filter(lo => lo.chapterId === id);
       assert.equal(await reading.locator('section.lo').count(), lessons.length);
+      assert.equal(await reading.locator('details.notebook-section > section.lo').count(), lessons.length);
       for (const lo of lessons) {
         const blocks = CONTENT.loProse[lo.code];
         const actual = reading.locator(`[id="source-${lo.id}"] .lo-section`);
@@ -135,6 +146,8 @@ try {
           }
           return rendered.innerHTML.trim() === source.innerHTML.trim();
         }), blocks), `Companion prose preserved for ${lo.id}`);
+        assert.deepEqual(await reading.locator(`[id="source-${lo.id}"] .notebook-examples article h4`).allTextContents(),
+          CONTENT.caseStudies.filter(item => item.chapterId === id && item.lo === lo.code).map(item => item.title));
       }
       assert.ok(await reading.locator('.wrapup-card').first().evaluate((element, html) => {
         const source = document.createElement('div');
@@ -146,21 +159,55 @@ try {
         }
         return rendered.innerHTML.trim() === source.innerHTML.trim();
       }, CONTENT.chapterWrapUp[id].html));
-      assert.equal(await reading.locator('article.card').count(), CONTENT.caseStudies.filter(item => item.chapterId === id).length);
+      assert.equal(await reading.locator('.notebook-examples article.card').count(), CONTENT.caseStudies.filter(item => item.chapterId === id).length);
       assert.equal(await reading.locator('[aria-label="Glossary"] details').count(), CONTENT.concepts.filter(item => item.chapterId === id).length);
     }
+  });
+
+  await step('Notebook disclosures open from the section list and learning objectives', async () => {
+    await route('notebook', 'ch9');
+    const panel = page.locator('#p-notebook');
+    const sections = panel.locator('details.notebook-section');
+    const openSections = panel.locator('details.notebook-section[open]');
+    const firstReading = panel.locator('[id="source-lo9.1"]');
+    const second = panel.locator('[id="section-lo9.2"]');
+    const secondReading = second.locator('section.lo');
+    assert.equal(await openSections.count(), 1);
+    assert.equal(await firstReading.isVisible(), true);
+    assert.equal(await secondReading.isVisible(), false);
+    await second.locator(':scope > summary').press('Enter');
+    assert.equal(await secondReading.isVisible(), true);
+    await second.locator(':scope > summary').press('Space');
+    assert.equal(await secondReading.isVisible(), false);
+    await panel.getByRole('button', { name: 'Expand all sections' }).click();
+    assert.equal(await openSections.count(), await sections.count());
+    await panel.getByRole('button', { name: 'Collapse all sections' }).click();
+    assert.equal(await openSections.count(), 0);
+    await panel.locator('[data-source-jump="section-lo9.2"]').press('Enter');
+    assert.equal(await secondReading.isVisible(), true);
+    assert.equal(await second.locator('summary').first().evaluate(element => element === document.activeElement), true);
+    await page.locator('.objective-details > summary').click();
+    await page.locator('#objective-links [data-objective="lo9.5"]').click();
+    assert.equal(await panel.locator('[id="source-lo9.5"]').isVisible(), true);
+    assert.equal(await panel.locator('[id="source-lo9.5"]').evaluate(element => element === document.activeElement), true);
+    await page.locator('.objective-details > summary').click();
   });
 
   await step('Chapters 9 and 10 expose Notebook, worked examples and the full quiz bank', async () => {
     for (const id of ['ch9', 'ch10']) {
       await route('notebook', id);
-      const term = page.locator('#p-notebook .source-reading .term[data-cid]').first();
+      await page.getByRole('button', { name: 'Expand all sections' }).click();
+      const term = page.locator('#p-notebook .source-reading .term[data-cid]:visible').first();
       const concept = await term.getAttribute('data-cid');
+      await page.locator(`#p-notebook [id="glossary-${id}"] > summary`).click();
       await term.press('Enter');
       await page.locator(`[id="source-term-${concept}"][open]`).waitFor();
+      await page.getByRole('button', { name: 'Collapse all sections' }).click();
       await page.evaluate(() => { window.print = () => {}; });
       await page.getByRole('button', { name: 'Print notebook' }).click();
       assert.equal(await page.locator('#printArea .source-reading section.lo').count(), CONTENT.learningObjectives.filter(lo => lo.chapterId === id).length);
+      assert.equal(await page.locator('#printArea .notebook-examples article').count(), CONTENT.caseStudies.filter(item => item.chapterId === id).length);
+      assert.equal(await page.locator('#p-notebook details.notebook-section[open]').count(), 0);
       await route('homework', id);
       assert.equal(await page.locator('#p-homework .source-reading article').count(), CONTENT.caseStudies.filter(item => item.chapterId === id).length);
       await page.getByRole('button', { name: 'Practice questions' }).click();
@@ -171,6 +218,7 @@ try {
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await route('notebook', 'ch10');
+    await page.getByRole('button', { name: 'Expand all sections' }).click();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
@@ -186,8 +234,14 @@ try {
         const write = element.querySelector('.nbwrite'), homework = element.querySelector('.nbapply');
         return write && homework && !!(write.compareDocumentPosition(homework) & Node.DOCUMENT_POSITION_FOLLOWING);
       })), true);
-      for (const ids of await notes.evaluateAll(elements => elements.map(element => element.dataset.loIds))) assert.ok(ids && ids.split(' ').every(id => DB.learningObjectives.some(lo => lo.id === id)));
-      assert.match(await notes.first().innerText(), /Write this down/i);
+      for (const placement of await notes.evaluateAll(elements => elements.map(element => ({
+        id: element.dataset.noteId, ids: element.dataset.loIds, parent: element.parentElement.closest('details')?.id
+      })))) {
+        const official = DB.notebooks.find(note => note.id === placement.id).learningObjectiveIds.find(id => !id.endsWith('-notebook'));
+        assert.equal(placement.parent, official && `section-${official}`, `section placement for ${placement.id}`);
+        assert.ok(placement.ids && placement.ids.split(' ').every(id => DB.learningObjectives.some(lo => lo.id === id)));
+      }
+      assert.match(await notes.first().textContent(), /Write this down/i);
     }
     assert.equal(total, 57);
   });
@@ -195,13 +249,15 @@ try {
   await step('Notebook and homework completion share solved state with worked solutions', async () => {
     await route('notebook', 'ch3');
     const note = page.locator('#p-notebook [data-nbdone]').first();
+    await openNotebookNote(note);
     await note.check();
     const noteKey = await note.getAttribute('data-nbdone');
     assert.equal((await state()).notebook.done[noteKey], true);
     const solved = page.locator('#p-notebook [data-hwdone^="ch3:p"]').first();
+    await openNotebookNote(solved);
     const solvedKey = await solved.getAttribute('data-hwdone');
     await solved.check();
-    const solution = page.locator('#p-notebook details.sol:has(.finalans)').first();
+    const solution = page.locator('#p-notebook details.sol:visible:has(.finalans)').first();
     await solution.locator('summary').click();
     assert.ok(await solution.getAttribute('open') !== null);
     assert.match(await solution.innerText(), /Final Answer|Steps|Formula/i);
@@ -277,10 +333,12 @@ try {
 
   await step('Validated import restores all progress without changing the selected chapter', async () => {
     await route('notebook', 'ch3');
-    await page.locator('#p-notebook [data-nbdone]').first().uncheck();
+    const note = page.locator('#p-notebook [data-nbdone]').first();
+    await openNotebookNote(note);
+    await note.uncheck();
     await importFile(backup);
     assert.equal(await page.locator('#chapter-select').inputValue(), 'ch3');
-    assert.equal(await page.locator('#p-notebook [data-nbdone]').first().isChecked(), true);
+    assert.equal(await note.isChecked(), true);
     const before = await state();
     await page.locator('#backup-file').setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"wrong"}') });
     await page.waitForFunction(() => document.querySelector('#studio-message')?.textContent.includes('Import failed'));
@@ -345,7 +403,9 @@ try {
       const key = await solved.getAttribute('data-hwdone');
       assert.equal((await state()).notebook.homeworkDone[key], true);
       await route('notebook', id);
-      await page.locator('#p-notebook [data-nbdone]').first().check();
+      const note = page.locator('#p-notebook [data-nbdone]').first();
+      await openNotebookNote(note);
+      await note.check();
       await page.locator('#p-notebook [data-flag]').first().click();
       await page.locator('.objective-details').evaluate(element => { element.open = true; });
       await page.locator('#objective-links button').first().click();
@@ -388,7 +448,7 @@ try {
     const result = page.locator('#search-results [data-note][data-chapter="ch7"]').first();
     await result.click();
     assert.equal(await page.locator('#chapter-select').inputValue(), 'ch7');
-    assert.equal(await page.locator('#p-notebook .hl').count(), 1);
+    assert.equal(await page.locator('#p-notebook details.hl[open]:visible > summary').count(), 1);
     await route('dashboard', 'ch1');
     assert.match(await page.locator('.shared-dashboard').innerText(), /\/57/);
     assert.equal(await page.locator('.shared-dashboard [data-open-section="notebook"]').count(), 10);

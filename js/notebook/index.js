@@ -243,14 +243,7 @@ export function mountNotebookSuite(host, {
     } else if (ctx.curTab === 'cards') ctx.fcRender();
     if (anchor) {
       const note = DB.notebooks.find(item => item.chapterId === chapterId && (item.id === anchor || item.learningObjectiveIds.includes(anchor)));
-      const id = note && ctx.curTab === 'notebook' ? `nb-${chapterId}-${ctx.ch.notebook.findIndex(item => item.num === note.num)}` : anchor;
-      const element = ctx.dom.getElementById(id);
-      if (element) {
-        element.scrollIntoView({
-          block: 'start'
-        });
-        flash(element);
-      }
+      jumpToSection(note && ctx.curTab === 'notebook' ? `nb-${chapterId}-${note.index}` : anchor);
     }
   }
   function stats(chapterId) {
@@ -259,24 +252,29 @@ export function mountNotebookSuite(host, {
       ...EMPTY
     };
   }
-  function openSourceTerm(term) {
-    const definition = ctx.dom.getElementById(`source-term-${term.dataset.cid}`);
-    if (!definition) return;
-    definition.open = true;
-    definition.querySelector('summary').focus();
-    definition.scrollIntoView({ block: 'start' });
+  function jumpToSection(id) {
+    const element = ctx.dom.getElementById(id);
+    if (!element) return;
+    for (let disclosure = element.closest('details'); disclosure; disclosure = disclosure.parentElement.closest('details')) {
+      disclosure.open = true;
+    }
+    const focusTarget = element.querySelector(':scope > summary') || element;
+    if (focusTarget === element) focusTarget.tabIndex = -1;
+    focusTarget.focus({ preventScroll: true });
+    element.scrollIntoView({ block: 'start' });
+    flash(element);
   }
   const sourceTerm = '.source-reading .term[data-cid]';
   listen(root, 'keydown', event => {
     const term = event.target.closest?.(sourceTerm);
     if (!term || (event.key !== 'Enter' && event.key !== ' ')) return;
     event.preventDefault();
-    openSourceTerm(term);
+    jumpToSection(`source-term-${term.dataset.cid}`);
   });
   listen(root, 'click', event => {
     const term = event.target.closest?.(sourceTerm);
     if (term) {
-      openSourceTerm(term);
+      jumpToSection(`source-term-${term.dataset.cid}`);
       return;
     }
     const target = event.target.closest?.('button,a');
@@ -294,9 +292,7 @@ export function mountNotebookSuite(host, {
     }
     const sourceJump = target.closest('[data-source-jump]');
     if (sourceJump) {
-      const heading = ctx.dom.getElementById(sourceJump.dataset.sourceJump);
-      heading?.focus();
-      heading?.scrollIntoView({ block: 'start' });
+      jumpToSection(sourceJump.dataset.sourceJump);
       return;
     }
     const go = target.closest('[data-go]');
@@ -310,16 +306,6 @@ export function mountNotebookSuite(host, {
     if (slide) {
       event.preventDefault();
       ctx.goSlide(Number(slide.dataset.slide));
-      return;
-    }
-    const jump = target.closest('[data-nbjump]');
-    if (jump) {
-      event.preventDefault();
-      const element = ctx.dom.getElementById(`nb-${ctx.chapterId}-${jump.dataset.nbjump}`);
-      if (element) {
-        element.scrollIntoView();
-        flash(element);
-      }
       return;
     }
     const flag = target.closest('[data-flag]');
@@ -337,6 +323,12 @@ export function mountNotebookSuite(host, {
     const action = target.closest('[data-act]')?.dataset.act;
     if (action === 'print') {
       ctx.printChapter();
+      return;
+    }
+    if (action === 'expand-sections' || action === 'collapse-sections') {
+      root.querySelectorAll('#p-notebook details.notebook-section, #p-notebook details.notebook-subsection').forEach(element => {
+        element.open = action === 'expand-sections';
+      });
       return;
     }
     if (action === 'expand' || action === 'collapse') {

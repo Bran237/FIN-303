@@ -51,7 +51,24 @@
 #notebook-suite .source-reading .wrapup-card{overflow-x:auto;}
 #notebook-suite .source-reading dd{margin:0 0 .6rem;}
 #notebook-suite .source-reading .src-fold{scroll-margin-top:1rem;}
-#notebook-suite #legacy-notes{margin-top:2rem;}
+#notebook-suite .notebook-section{margin:10px 0;border:1px solid var(--rule);border-radius:10px;background:var(--card);}
+#notebook-suite .notebook-section>summary,
+#notebook-suite .notebook-subsection>summary{padding:12px 16px;font-weight:700;cursor:pointer;}
+#notebook-suite .notebook-section>summary::marker,
+#notebook-suite .notebook-subsection>summary::marker{color:var(--studio-accent-text);}
+#notebook-suite .notebook-section>summary:hover,
+#notebook-suite .notebook-subsection>summary:hover{background:var(--paper-2);}
+#notebook-suite .notebook-section[open]>summary,
+#notebook-suite .notebook-subsection[open]>summary{border-bottom:1px solid var(--rule);}
+#notebook-suite .notebook-section>section.lo,
+#notebook-suite .notebook-section>.notebook-subsection,
+#notebook-suite .notebook-section>.nbtoc{margin:14px;}
+#notebook-suite .notebook-section>.exblock,
+#notebook-suite .notebook-section>section[aria-label="Glossary"]{padding:0 14px;}
+#notebook-suite .notebook-section .lo-card{margin-bottom:12px;}
+#notebook-suite .notebook-examples{display:grid;gap:8px;margin:8px 0;}
+#notebook-suite .notebook-subsection>summary .slnum{margin-right:5px;}
+#notebook-suite .notebook-subsection .nbhead{padding:8px 16px;}
 @media print{
   #notebook-suite #printArea .source-reading{--paper:#fff;--paper-2:#f4f4f4;--card:#fff;--ink:#111;--ink-soft:#333;--rule:#bbb;--rule-soft:#ddd;--studio-active:#eee;--studio-accent-text:#111;color:#111;}
   #notebook-suite #printArea .source-reading :is(.lo-card,.wrapup-card){overflow:visible;}
