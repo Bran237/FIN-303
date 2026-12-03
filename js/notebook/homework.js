@@ -69,7 +69,7 @@ export function installHomework(ctx) {
     const key = ctx.ch.id + ':' + pr.id;
     let h = '<div class="prob2"' + ctx.homeworkAttributes(pr.id) + (o.idp ? ' id="' + o.idp + '-' + ctx.ch.id + '-' + pr.id + '"' : '') + '><div class="p2head"><h4>' + pr.title + '</h4>' + (pr.tag ? '<span class="badge ' + ctx.tagClass(pr.tag) + '">' + ctx.tagLabel(pr.tag) + '</span>' : '') + (o.noctl || o.print ? '' : '<span class="p2ctl">' + ctx.ctl(key) + '</span>') + '</div>';
     h += ctx.qBox(pr);
-    if (pr.given) h += '<div class="given"><b>Given:</b> ' + pr.given + '</div>';
+    h += '<div class="given"><b>Given:</b> ' + pr.given + '</div>';
     if (want && pr.parts.length > parts.length) {
       h += '<div class="hint"><b>This section:</b> ' + parts.map(p => p.l ? 'part ' + p.l : p.ask).join(', ') + '.';
       if (!o.print && !o.noxref) {
@@ -156,7 +156,7 @@ export function installHomework(ctx) {
         idp: 'hw'
       }) + '</div>';
     });
-    if (ctx.ch.homeworkConcept.length) h += '<h3>Conceptual questions</h3>';
+    h += '<h3>Conceptual questions</h3>';
     ctx.ch.homeworkConcept.slice().sort((a, b) => ctx.firstSlide(a.id) - ctx.firstSlide(b.id)).forEach(c => {
       h += '<div class="card">' + ctx.slideBadge(c.id) + ctx.conceptHTML(c, {
         open: true,

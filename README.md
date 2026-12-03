@@ -35,7 +35,7 @@ Keep `assets`, `css`, `js`, and `data` beside `index.html`. All application asse
 
 Supplied summaries, lecture slides, homework cross-links, timestamped video links, exam-review checklists, printable notes, and the Notebook’s own card/quiz decks remain available through the section tools.
 
-The studio covers Chapters 1–10. Chapters 9–10 use the supplied textbook screenshots for stock valuation and cost of capital, with study notes, worked solutions, flashcards, and quizzes. The Companion supplies textbook prose and its study tools for Chapters 1–6; the uploaded Notebook supplies Chapters 3–8. Chapters 7–8 include bond valuation, risk and return, notes, worked homework, flashcards, quizzes, lecture slides, and exam reviews. For those chapters, Textbook opens the supplied chapter summary, Study opens the Notebook review, and Practice opens the Notebook cards. Chapters 1–2 retain a clear notice that no Notebook material was supplied.
+The studio covers Chapters 1–8. The Companion supplies textbook prose and its study tools for Chapters 1–6; the uploaded Notebook supplies Chapters 3–8. Chapters 7–8 include bond valuation, risk and return, notes, worked homework, flashcards, quizzes, lecture slides, and exam reviews. For those chapters, Textbook opens the supplied chapter summary, Study opens the Notebook review, and Practice opens the Notebook cards. Chapters 1–2 retain a clear notice that no Notebook material was supplied.
 
 Search includes Companion concepts and Notebook topics, terms, and formulas. Notebook section labels follow the updated upload, including corrected Chapter 5–6 numbering. Notices about missing homework, textbook material, and video coverage are retained.
 

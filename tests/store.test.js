@@ -80,12 +80,12 @@ test('corrupt primary falls back to legacy without silently overwriting unreadab
 test('legacy known status is normalized during both load and direct progress import', () => {
   const store = createStore({ storage: memory() }); store.importBackup('{"flashcardStatus":{"c":"known"}}'); assert.equal(store.state.companion.flashcardStatus.c, 'know');
 });
-test('Chapters 7–10 navigation and notebook activity survive storage and backup restoration', () => {
+test('Chapters 7 and 8 navigation and notebook activity survive storage and backup restoration', () => {
   const storage = memory(), store = createStore({ storage });
   store.state.notebook.done['ch7:7.1'] = true;
   store.state.notebook.homeworkDone['ch8:p81'] = true;
   store.state.notebook.flashcards.ch8 = { known: [0], seen: [0, 1] };
-  for (const id of ['ch7', 'ch8', 'ch9', 'ch10']) {
+  for (const id of ['ch7', 'ch8']) {
     store.setNavigation(id, 'notebook');
     assert.equal(createStore({ storage }).state.navigation.chapterId, id);
     const restored = createStore({ storage: memory() });
@@ -93,7 +93,7 @@ test('Chapters 7–10 navigation and notebook activity survive storage and backu
     assert.deepEqual(restored.state, store.state);
   }
   const before = cloneState(store);
-  assert.throws(() => store.setNavigation('ch11', 'notebook'));
+  assert.throws(() => store.setNavigation('ch9', 'notebook'));
   assert.deepEqual(store.state, before);
 });
 test('old studio maps migrate corrected section labels once without moving companion progress', () => {
