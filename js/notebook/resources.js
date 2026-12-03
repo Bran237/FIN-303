@@ -78,6 +78,10 @@ export function installResources(ctx) {
   };
   ctx.renderVideo = function renderVideo() {
     const v = ctx.ch.video;
+    if (!v) {
+      ctx.$('#p-video').textContent = 'No video guide is available for this chapter.';
+      return;
+    }
     const base = 'https://www.youtube.com/watch?v=' + v.id + '&t=';
     let h = '<h2>Video guide</h2>';
     h += '<div class="callout"><b>Heads up:</b> ' + v.caution + '</div>';

@@ -7,33 +7,37 @@
       "canonicalContentSha256": "f975565c6f0a1d92b7901e4d4ec47091c1f284977d12dfd1e57e814823887c2c"
     },
     {
-      "filename": "FIN 303 · Notebook Study Guide (Chapters 3–8).html",
+      "filename": "FIN 303 \u00b7 Notebook Study Guide (Chapters 3\u20138).html",
       "fileSha256": "33b0f29b14923d9f1a9e23f3c2062a1ab5dda85c2327f9e7c0a79a5cc35d0af9",
       "canonicalContentSha256": "79c8441b3eb0ac9fbc4d0ab35f15ab5e0df42d2d2acb54672ae8c02b37d09524"
+    },
+    {
+      "filename": "Supplied Chapter 9 and 10 textbook screenshots",
+      "description": "Problem statements and key-term prompts adapted from the screenshots. Solutions and other study materials were derived from those topics."
     }
   ],
   "counts": {
-    "chapters": 8,
+    "chapters": 10,
     "originalLearningObjectives": 42,
-    "supplementalObjectives": 22,
+    "supplementalObjectives": 31,
     "concepts": 229,
     "caseStudies": 15,
     "companionQuizzes": 151,
-    "notebookSections": 57,
-    "workedHomework": 71,
-    "conceptHomework": 39,
-    "keyTermSets": 4,
-    "notebookCards": 252,
-    "notebookQuizzes": 86,
+    "notebookSections": 66,
+    "workedHomework": 84,
+    "conceptHomework": 41,
+    "keyTermSets": 5,
+    "notebookCards": 276,
+    "notebookQuizzes": 94,
     "slides": 150
   },
   "registryCounts": {
-    "learningObjectives": 64,
-    "notebooks": 57,
-    "homework": 114,
-    "quizzes": 237,
-    "flashcards": 481,
-    "formulas": 510,
-    "summaries": 126
+    "learningObjectives": 73,
+    "notebooks": 66,
+    "homework": 130,
+    "quizzes": 245,
+    "flashcards": 505,
+    "formulas": 566,
+    "summaries": 128
   }
 }
