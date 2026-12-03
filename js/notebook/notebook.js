@@ -11,7 +11,7 @@ const sourceNotices = {
 
 export function installNotebook(ctx) {
   function noteBody(note, print) {
-    let html = '<div class="nbwrite"><div class="nbtitle">A. Write this down</div><ul>';
+    let html = '<div class="nbwrite"><div class="nbtitle">A. Study Guide notes</div><ul>';
     html += note.notes.map(text => '<li>' + text + '</li>').join('') + '</ul>';
     if (note.terms?.length) {
       html += '<div class="nbsub">★ Key terms</div><ul>' + note.terms.map(term => '<li><b>' + term[0] + ':</b> ' + term[1] + '</li>').join('') + '</ul>';

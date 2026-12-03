@@ -7,7 +7,7 @@ const sections = ['dashboard', 'textbook', 'notebook', 'homework', 'study', 'pra
 const tools = {
   dashboard: [['', 'Course dashboard'], ['progress', 'Study progress & highlights']],
   textbook: [['', 'Textbook & glossary'], ['summary', 'Notebook source summary']],
-  notebook: [['', 'Full chapter material']],
+  notebook: [['', 'Chapter notes']],
   homework: [['', 'Problems & worked solutions']],
   study: [['', 'Guided study'], ['examreview', 'Exam review'], ['slides', 'Lecture slides'], ['video', 'Videos']],
   practice: [['', 'Study Companion tools'], ['cards', 'Notebook flashcards'], ['quiz', 'Notebook quiz']]

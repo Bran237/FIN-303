@@ -28,14 +28,14 @@ Keep `assets`, `css`, `js`, and `data` beside `index.html`. All application asse
 | --- | --- |
 | Dashboard | Course progress, chapter mastery, learning objectives, weekly goals, and shared notebook/homework totals |
 | Textbook | Full chapter readings, original quotations, worked examples, glossary, concept popups, and saved highlighting |
-| Notebook | Collapsible chapter sections with the full Companion readings, worked examples, and related Notebook notes and homework |
+| Notebook | Collapsible chapter sections with copy-ready bullets drawn verbatim from the textbook, full readings, worked examples, and related homework |
 | Homework | Original problem statements, worked solutions, calculator instructions, assignment labels, and solved-state tracking |
 | Study | Guided reading, complete term review, flashcards, chapter quizzes, and correction of missed questions |
 | Practice | Flashcards, quizzes, matching, crossword, active recall, concept cards, mini games, exam preparation, weak areas, and study sessions |
 
 Supplied summaries, lecture slides, homework cross-links, timestamped video links, exam-review checklists, printable notes, and the Notebook’s own card/quiz decks remain available through the section tools.
 
-The studio covers Chapters 1–10. Textbook, Notebook, Study, and Practice use the full educational content from the uploaded Financial Management Study Companion. Open a section in Notebook to read its full Companion material. Worked examples sit in their matching sections. Where the Notebook Study Guide supplies notes, the related homework follows the notes in the same section. The chapter contents and expand and collapse controls help you move between sections. Printing includes the full chapter even when sections are collapsed.
+The studio covers Chapters 1–10. Textbook, Notebook, Study, and Practice use the full educational content from the uploaded Financial Management Study Companion. Open a section in Notebook for the **Write this down** bullets. The bullets use the original textbook wording, with key definitions, rules, and formulas. Open **Full textbook reading** for the complete passage. Worked examples sit in their matching sections. Where the Notebook Study Guide supplies notes, the related homework follows the notes in the same section. The chapter contents and expand and collapse controls help you move between sections. Printing includes the full chapter even when sections are collapsed.
 
 Search includes Companion concepts and Notebook topics, terms, and formulas. Notebook section labels follow the updated upload, including corrected Chapter 5–6 numbering. Notices about missing homework, textbook material, and video coverage are retained.
 

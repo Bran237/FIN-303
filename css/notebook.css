@@ -73,3 +73,11 @@
   #notebook-suite #printArea .source-reading{--paper:#fff;--paper-2:#f4f4f4;--card:#fff;--ink:#111;--ink-soft:#333;--rule:#bbb;--rule-soft:#ddd;--studio-active:#eee;--studio-accent-text:#111;color:#111;}
   #notebook-suite #printArea .source-reading :is(.lo-card,.wrapup-card){overflow:visible;}
 }
+
+#notebook-suite .notebook-copy>h4{font-size:1.125rem;margin:0 0 12px;}
+#notebook-suite .notebook-note-group>h5{font-size:1rem;margin:14px 0 4px;color:var(--studio-accent-text);}
+#notebook-suite .notebook-note-group>ul{margin:0;padding-inline-start:1.4em;line-height:1.55;}
+#notebook-suite .notebook-note-group li+li{margin-block-start:4px;}
+#notebook-suite .notebook-reference{margin:10px 0;border:1px solid var(--rule);border-radius:8px;}
+#notebook-suite .notebook-reference>summary{padding:9px 12px;font-weight:600;cursor:pointer;}
+#notebook-suite .notebook-reference>.lo-card{margin-bottom:0;}

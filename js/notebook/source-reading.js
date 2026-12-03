@@ -1,4 +1,5 @@
 import { CONTENT } from '../../data/database.js';
+import { NOTEBOOK_EXCERPTS } from '../../data/notebook-excerpts.js';
 import { escapeHTML } from '../companion/index.js';
 
 const conceptFields = [
@@ -36,7 +37,18 @@ function sectionJump(id, label, title = label) {
   return `<button type="button" class="chip" data-source-jump="${id}" title="${escapeHTML(title)}">${escapeHTML(label)}</button>`;
 }
 
-/** Place supplied readings and worked examples beside the corresponding Notebook notes. */
+function copyNotes(blocks, excerpts) {
+  return `<div class="lo-card notebook-copy">
+    <h4>Write this down</h4>
+    ${blocks.map(({ heading }, index) => `
+      <div class="notebook-note-group">
+        <h5>${escapeHTML(heading)}</h5>
+        <ul>${excerpts[index].map(bullet => `<li>${bullet}</li>`).join('')}</ul>
+      </div>`).join('')}
+  </div>`;
+}
+
+/** Show textbook excerpts first, followed by the full reading and study material. */
 export function companionReading(chapterId, { notes, exam, print, openSections }) {
   const idPrefix = print ? 'print-source' : 'source';
   const headingId = `${idPrefix}-${chapterId}`;
@@ -62,6 +74,10 @@ export function companionReading(chapterId, { notes, exam, print, openSections }
         <h4 class="section-heading">${escapeHTML(heading)}</h4>
         ${readingHTML(html)}
       </div>`).join('');
+    const reference = `<div class="lo-card">${blocks}</div>`;
+    const fullReading = print
+      ? `<h4>Full textbook reading</h4>${reference}`
+      : `<details class="notebook-reference"><summary>Full textbook reading</summary>${reference}</details>`;
     const title = objective.code + ' ' + (sourceBlocks[0]?.heading || objective.text);
     const examples = renderExamples(cases.filter(item => item.lo === objective.code));
     const relatedNotes = notes.filter(note => note.objectiveIds.includes(objective.id));
@@ -73,7 +89,8 @@ export function companionReading(chapterId, { notes, exam, print, openSections }
         <div class="lo-banner">
           <h3 id="${idPrefix}-heading-${objective.id}">${objective.code} ${escapeHTML(objective.text)}</h3>
         </div>
-        <div class="lo-card">${blocks}</div>
+        ${copyNotes(sourceBlocks, NOTEBOOK_EXCERPTS[objective.code])}
+        ${fullReading}
         ${examples}
       </section>
       ${ownNotes}

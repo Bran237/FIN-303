@@ -238,7 +238,7 @@ export function mountNotebookSuite(host, {
     const panel = ctx.$(`#p-${ctx.curTab}`);
     if (!ctx.ch && ctx.curTab === 'homework') {
       panel.innerHTML = `${companionExamples(chapterId)}
-        <div class="nbactions"><button type="button" class="btn" data-suite-tab="notebook">Full chapter material</button>
+        <div class="nbactions"><button type="button" class="btn" data-suite-tab="notebook">Chapter notes</button>
         <button type="button" class="btn" data-suite-tab="companion-practice">Practice questions</button></div>`;
     } else if (ctx.curTab === 'cards') ctx.fcRender();
     if (anchor) {

@@ -123,7 +123,7 @@ try {
     await page.locator('#course-search').fill('');
   });
 
-  await step('Notebook shows every supplied lesson and wrap-up verbatim', async () => {
+  await step('Notebook pairs copy-ready source excerpts with every full textbook reading', async () => {
     for (const id of CONTENT.course.chapters) {
       await route('notebook', id);
       const reading = page.locator('#p-notebook .source-reading');
@@ -131,9 +131,44 @@ try {
       const lessons = CONTENT.learningObjectives.filter(lo => lo.chapterId === id);
       assert.equal(await reading.locator('section.lo').count(), lessons.length);
       assert.equal(await reading.locator('details.notebook-section > section.lo').count(), lessons.length);
+      const first = reading.locator('section.lo').first();
+      assert.equal(await first.locator('.notebook-copy').isVisible(), true);
+      assert.equal(await first.locator('.notebook-reference .lo-card').isVisible(), false);
       for (const lo of lessons) {
         const blocks = CONTENT.loProse[lo.code];
-        const actual = reading.locator(`[id="source-${lo.id}"] .lo-section`);
+        const objective = reading.locator(`[id="source-${lo.id}"]`);
+        const copy = objective.locator('.notebook-copy');
+        const reference = objective.locator('details.notebook-reference');
+        assert.equal(await copy.locator('h4').textContent(), 'Write this down');
+        assert.equal(await reference.locator(':scope > summary').textContent(), 'Full textbook reading');
+        assert.equal(await reference.getAttribute('open'), null);
+        assert.ok(await objective.evaluate(element => {
+          const copy = element.querySelector('.notebook-copy');
+          const reference = element.querySelector('details.notebook-reference');
+          return Boolean(copy.compareDocumentPosition(reference) & Node.DOCUMENT_POSITION_FOLLOWING);
+        }), `Copy notes precede the full reading for ${lo.id}`);
+        const excerpts = copy.locator('.notebook-note-group');
+        assert.equal(await excerpts.count(), blocks.length);
+        assert.deepEqual(await excerpts.evaluateAll((groups, blocks) => {
+          const normalize = text => text.replace(/\s+/g, ' ').trim();
+          const violations = [];
+          groups.forEach((group, index) => {
+            const source = document.createElement('template');
+            source.innerHTML = blocks[index].html;
+            source.content.querySelectorAll('br').forEach(element => element.replaceWith(' '));
+            const original = normalize(source.content.textContent);
+            const heading = group.querySelector('h4,h5,h6')?.textContent.trim();
+            if (heading !== blocks[index].heading) violations.push(`Heading mismatch in block ${index}: ${heading}`);
+            const bullets = group.querySelectorAll('ul > li');
+            if (!bullets.length) violations.push(`No bullets in block ${index}`);
+            for (const bullet of bullets) {
+              const text = normalize(bullet.textContent);
+              if (!text || !original.includes(text)) violations.push(`Not a verbatim excerpt from block ${index}: ${text}`);
+            }
+          });
+          return violations;
+        }, blocks), [], `Copy-ready excerpts preserve source wording and grouping for ${lo.id}`);
+        const actual = reference.locator('.lo-section');
         assert.equal(await actual.count(), blocks.length);
         assert.ok(await actual.evaluateAll((elements, blocks) => elements.every((element, index) => {
           const source = document.createElement('div');
@@ -146,7 +181,7 @@ try {
           }
           return rendered.innerHTML.trim() === source.innerHTML.trim();
         }), blocks), `Companion prose preserved for ${lo.id}`);
-        assert.deepEqual(await reading.locator(`[id="source-${lo.id}"] .notebook-examples article h4`).allTextContents(),
+        assert.deepEqual(await objective.locator('.notebook-examples article h4').allTextContents(),
           CONTENT.caseStudies.filter(item => item.chapterId === id && item.lo === lo.code).map(item => item.title));
       }
       assert.ok(await reading.locator('.wrapup-card').first().evaluate((element, html) => {
@@ -162,6 +197,13 @@ try {
       assert.equal(await reading.locator('.notebook-examples article.card').count(), CONTENT.caseStudies.filter(item => item.chapterId === id).length);
       assert.equal(await reading.locator('[aria-label="Glossary"] details').count(), CONTENT.concepts.filter(item => item.chapterId === id).length);
     }
+    await route('notebook', 'ch7');
+    const valuation = page.locator('#p-notebook [id="source-lo7.4"]');
+    const formula = await valuation.locator('.notebook-copy li:has(sub):has(sup)').first().innerHTML();
+    assert.ok((await valuation.locator('.notebook-reference .formula-eq').allTextContents()).length > 0);
+    const preservedFormula = await valuation.locator('.notebook-reference .formula-eq').evaluateAll((items, formula) =>
+      items.some(item => item.innerHTML.trim().replace(/\s+/g, ' ') === formula), formula);
+    assert.ok(preservedFormula, 'Copy-ready bond valuation formula preserves subscripts and superscripts');
   });
 
   await step('Notebook disclosures open from the section list and learning objectives', async () => {
@@ -177,6 +219,13 @@ try {
     assert.equal(await secondReading.isVisible(), false);
     await second.locator(':scope > summary').press('Enter');
     assert.equal(await secondReading.isVisible(), true);
+    const reference = secondReading.locator('.notebook-reference');
+    assert.equal(await secondReading.locator('.notebook-copy').isVisible(), true);
+    assert.equal(await reference.locator('.lo-card').isVisible(), false);
+    await reference.locator(':scope > summary').press('Enter');
+    assert.equal(await reference.locator('.lo-card').isVisible(), true);
+    await reference.locator(':scope > summary').press('Space');
+    assert.equal(await reference.locator('.lo-card').isVisible(), false);
     await second.locator(':scope > summary').press('Space');
     assert.equal(await secondReading.isVisible(), false);
     await panel.getByRole('button', { name: 'Expand all sections' }).click();
@@ -197,7 +246,9 @@ try {
     for (const id of ['ch9', 'ch10']) {
       await route('notebook', id);
       await page.getByRole('button', { name: 'Expand all sections' }).click();
-      const term = page.locator('#p-notebook .source-reading .term[data-cid]:visible').first();
+      const reference = page.locator('#p-notebook .notebook-reference').first();
+      await reference.locator(':scope > summary').click();
+      const term = reference.locator('.term[data-cid]:visible').first();
       const concept = await term.getAttribute('data-cid');
       await page.locator(`#p-notebook [id="glossary-${id}"] > summary`).click();
       await term.press('Enter');
@@ -206,6 +257,10 @@ try {
       await page.evaluate(() => { window.print = () => {}; });
       await page.getByRole('button', { name: 'Print notebook' }).click();
       assert.equal(await page.locator('#printArea .source-reading section.lo').count(), CONTENT.learningObjectives.filter(lo => lo.chapterId === id).length);
+      assert.deepEqual(await page.locator('#printArea .notebook-copy li').allTextContents(),
+        await page.locator('#p-notebook .notebook-copy li').allTextContents());
+      assert.deepEqual(await page.locator('#printArea .lo-card .lo-section').allTextContents(),
+        await page.locator('#p-notebook .lo-card .lo-section').allTextContents());
       assert.equal(await page.locator('#printArea .notebook-examples article').count(), CONTENT.caseStudies.filter(item => item.chapterId === id).length);
       assert.equal(await page.locator('#p-notebook details.notebook-section[open]').count(), 0);
       await route('homework', id);
@@ -223,7 +278,7 @@ try {
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
 
-  await step('All 57 Write This Down sections retain immediately related homework', async () => {
+  await step('All 57 Study Guide note sections retain immediately related homework', async () => {
     let total = 0;
     for (const chapter of NOTEBOOK_CHAPTERS) {
       await route('notebook', chapter.id);
@@ -241,7 +296,7 @@ try {
         assert.equal(placement.parent, official && `section-${official}`, `section placement for ${placement.id}`);
         assert.ok(placement.ids && placement.ids.split(' ').every(id => DB.learningObjectives.some(lo => lo.id === id)));
       }
-      assert.match(await notes.first().textContent(), /Write this down/i);
+      assert.match(await notes.first().textContent(), /Study Guide notes/i);
     }
     assert.equal(total, 57);
   });
