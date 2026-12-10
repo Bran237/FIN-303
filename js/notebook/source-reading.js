@@ -37,46 +37,43 @@ function sectionJump(id, label, title = label) {
   return `<button type="button" class="chip" data-source-jump="${id}" title="${escapeHTML(title)}">${escapeHTML(label)}</button>`;
 }
 
-function copyNotes(blocks, excerpts, print) {
-  const stepTopics = !print && blocks.length > 1;
-  return `<div class="lo-card notebook-copy"${stepTopics ? ' data-topic-index="0"' : ''}>
+function copyNotes(blocks, excerpts) {
+  return `<div class="lo-card notebook-copy">
     <h4>Write this down</h4>
     ${blocks.map(({ heading }, index) => `
-      <div class="notebook-note-group"${stepTopics && index ? ' hidden' : ''}>
+      <div class="notebook-note-group">
         <h5>${escapeHTML(heading)}</h5>
         <ul>${excerpts[index].map(bullet => `<li>${bullet}</li>`).join('')}</ul>
       </div>`).join('')}
-    ${stepTopics ? `<div class="notebook-topic-controls" aria-label="Topics in this section" role="group">
-      <span role="status" class="notebook-step-status" data-topic-status>Topic 1 of ${blocks.length}</span>
-      <button type="button" class="btn" data-topic-step="-1" disabled>Previous topic</button>
-      <button type="button" class="btn primary" data-topic-step="1">Next topic</button>
-      <button type="button" class="btn" data-topic-all>Show all topics</button>
-    </div>` : ''}
   </div>`;
 }
 
-function sectionNavigation(objectives, index) {
-  const previous = objectives[index - 1];
-  const next = objectives[index + 1];
-  return `<nav class="notebook-section-controls" aria-label="Section navigation">
-    <span class="notebook-step-status">Section ${index + 1} of ${objectives.length}</span>
-    ${previous ? `<button type="button" class="btn" data-source-jump="section-${previous.id}">Previous section</button>` : ''}
-    ${next ? `<button type="button" class="btn" data-source-jump="section-${next.id}">Next section</button>` : ''}
+function sectionNavigation(sections, activeSection) {
+  const index = activeSection == null ? 0 : sections.findIndex(section => section.id === activeSection);
+  return `<nav class="notebook-chapter-navigation" aria-label="Chapter sections">
+    <select id="notebook-section-select" aria-label="Jump to section">
+      <option value="" disabled${index < 0 ? ' selected' : ''}>Jump to a section</option>
+      ${sections.map(({ id, title }, i) => `<option value="${id}"${i === index ? ' selected' : ''}>${escapeHTML(title)}</option>`).join('')}
+    </select>
+    <button type="button" class="btn" data-section-step="-1"${index <= 0 ? ' disabled' : ''}>Previous section</button>
+    <button type="button" class="btn primary" data-section-step="1"${index === sections.length - 1 ? ' disabled' : ''}>Next section</button>
   </nav>`;
 }
 
 /** Show textbook excerpts first, followed by the full reading and study material. */
-export function companionReading(chapterId, { notes, exam, print, openSections }) {
+export function companionReading(chapterId, { notes, exam, print, openSections, activeSection }) {
   const idPrefix = print ? 'print-source' : 'source';
   const headingId = `${idPrefix}-${chapterId}`;
   const objectives = CONTENT.learningObjectives.filter(objective => objective.chapterId === chapterId);
   const cases = CONTENT.caseStudies.filter(item => item.chapterId === chapterId);
-  const toc = [];
+  const sections = [];
+  const referenceLinks = [];
   const readingHTML = html => print ? html.replace(/<details\b/g, '<details open') : html;
 
   function disclosure({ id, label, title, html, first = false, numbered = false }) {
     if (print) return `<section id="print-${id}" class="pn-sec"><h3>${escapeHTML(title)}</h3>${html}</section>`;
-    toc.push(sectionJump(id, label, title));
+    if (numbered) sections.push({ id, title });
+    else referenceLinks.push(sectionJump(id, label, title));
     const open = openSections?.has(id) ?? first;
     return `<details class="notebook-section" id="${id}"${numbered ? ' data-study-section' : ''}${open ? ' open' : ''}>
       <summary>${escapeHTML(title)}</summary>
@@ -109,8 +106,7 @@ export function companionReading(chapterId, { notes, exam, print, openSections }
         <div class="lo-banner">
           <h3 id="${idPrefix}-heading-${objective.id}">${objective.code} ${escapeHTML(objective.text)}</h3>
         </div>
-        ${copyNotes(sourceBlocks, NOTEBOOK_EXCERPTS[objective.code], print)}
-        ${print ? '' : sectionNavigation(objectives, index)}
+        ${copyNotes(sourceBlocks, NOTEBOOK_EXCERPTS[objective.code])}
         ${fullReading}
         ${workedExamples}
       </section>
@@ -120,7 +116,7 @@ export function companionReading(chapterId, { notes, exam, print, openSections }
   }).join('');
 
   const supplemental = notes.filter(note => !note.objectiveIds.length).map(note => {
-    if (!print) toc.push(sectionJump(note.id, note.num, note.title));
+    if (!print) sections.push({ id: note.id, title: note.num + ' ' + note.title });
     return note.html;
   }).join('');
 
@@ -150,7 +146,8 @@ export function companionReading(chapterId, { notes, exam, print, openSections }
   return `
     <section class="companion-suite source-reading" aria-labelledby="${headingId}">
       <h2 id="${headingId}">Chapter sections</h2>
-      ${print ? '' : '<nav class="nbtoc" aria-label="Chapter sections">' + toc.join('') + '</nav>'}
+      ${print ? '' : sectionNavigation(sections, activeSection)}
+      ${print ? '' : '<nav class="nbtoc" aria-label="Chapter references">' + referenceLinks.join('') + '</nav>'}
       ${lessons}
       ${supplemental}
       ${wrapUp}

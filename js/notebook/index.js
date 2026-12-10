@@ -252,33 +252,36 @@ export function mountNotebookSuite(host, {
       ...EMPTY
     };
   }
+  function syncSectionNavigation(id) {
+    const picker = ctx.$('#notebook-section-select');
+    if (!picker) return;
+    picker.value = id;
+    ctx.$('[data-section-step="-1"]').disabled = picker.selectedIndex <= 1;
+    ctx.$('[data-section-step="1"]').disabled = picker.selectedIndex >= picker.options.length - 1;
+  }
+  function openNotebookSection(id) {
+    for (const section of root.querySelectorAll('#p-notebook [data-study-section][open]')) {
+      if (section.id !== id) section.open = false;
+    }
+    jumpToSection(id);
+  }
   function jumpToSection(id) {
     const element = ctx.dom.getElementById(id);
     if (!element) return;
     for (let disclosure = element.closest('details'); disclosure; disclosure = disclosure.parentElement.closest('details')) {
       disclosure.open = true;
     }
+    const studySection = element.closest('[data-study-section]');
+    if (studySection) syncSectionNavigation(studySection.id);
+    if (element.closest('#p-notebook')) {
+      const navigation = ctx.$('.notebook-chapter-navigation');
+      element.style.scrollMarginBlockStart = `${navigation.offsetHeight}px`;
+    }
     const focusTarget = element.querySelector(':scope > summary') || element;
     if (focusTarget === element) focusTarget.tabIndex = -1;
     focusTarget.focus({ preventScroll: true });
     element.scrollIntoView({ block: 'start' });
     flash(element);
-  }
-  function showNotebookTopics(card, { index = Number(card.dataset.topicIndex), all = false, focus = false } = {}) {
-    const groups = [...card.querySelectorAll('.notebook-note-group')];
-    card.dataset.topicIndex = index;
-    card.classList.toggle('show-all-topics', all);
-    groups.forEach((group, i) => { group.hidden = !all && i !== index; });
-    card.querySelector('[data-topic-status]').textContent = all ? `All ${groups.length} topics` : `Topic ${index + 1} of ${groups.length}`;
-    card.querySelector('[data-topic-step="-1"]').disabled = all || index === 0;
-    card.querySelector('[data-topic-step="1"]').disabled = all || index === groups.length - 1;
-    card.querySelector('[data-topic-all]').textContent = all ? 'Show one topic' : 'Show all topics';
-    if (focus) {
-      const heading = groups[index].querySelector('h5');
-      heading.tabIndex = -1;
-      heading.focus({ preventScroll: true });
-      heading.scrollIntoView({ block: 'start' });
-    }
   }
   const sourceTerm = '.source-reading .term[data-cid]';
   listen(root, 'keydown', event => {
@@ -292,6 +295,12 @@ export function mountNotebookSuite(host, {
     if (term) {
       jumpToSection(`source-term-${term.dataset.cid}`);
       return;
+    }
+    const disclosure = event.target.closest?.('[data-study-section] > summary')?.parentElement;
+    if (disclosure && !disclosure.open) syncSectionNavigation(disclosure.id);
+    if (disclosure?.open && ctx.$('#notebook-section-select').value === disclosure.id) {
+      const other = [...root.querySelectorAll('#p-notebook [data-study-section][open]')].find(section => section !== disclosure);
+      syncSectionNavigation(other?.id || '');
     }
     const target = event.target.closest?.('button,a');
     if (!target) return;
@@ -308,24 +317,14 @@ export function mountNotebookSuite(host, {
     }
     const sourceJump = target.closest('[data-source-jump]');
     if (sourceJump) {
-      const id = sourceJump.dataset.sourceJump;
-      if (ctx.dom.getElementById(id)?.hasAttribute('data-study-section')) {
-        for (const section of root.querySelectorAll('#p-notebook [data-study-section][open]')) {
-          if (section.id !== id) section.open = false;
-        }
-      }
-      jumpToSection(id);
+      jumpToSection(sourceJump.dataset.sourceJump);
       return;
     }
-    const topicControl = target.closest('[data-topic-step], [data-topic-all]');
-    if (topicControl) {
-      const card = topicControl.closest('[data-topic-index]');
-      const step = Number(topicControl.dataset.topicStep || 0);
-      showNotebookTopics(card, {
-        index: Number(card.dataset.topicIndex) + step,
-        all: !step && !card.classList.contains('show-all-topics'),
-        focus: true
-      });
+    const sectionStep = target.closest('[data-section-step]');
+    if (sectionStep) {
+      const picker = ctx.$('#notebook-section-select');
+      const next = picker.options[picker.selectedIndex + Number(sectionStep.dataset.sectionStep)];
+      if (next) openNotebookSection(next.value);
       return;
     }
     const go = target.closest('[data-go]');
@@ -363,9 +362,8 @@ export function mountNotebookSuite(host, {
       root.querySelectorAll('#p-notebook details.notebook-section, #p-notebook details.notebook-subsection').forEach(element => {
         element.open = expand;
       });
-      if (expand) {
-        for (const card of root.querySelectorAll('#p-notebook [data-topic-index]')) showNotebookTopics(card, { all: true });
-      }
+      const picker = ctx.$('#notebook-section-select');
+      syncSectionNavigation(expand ? picker.value || picker.options[1].value : '');
       return;
     }
     if (action === 'expand' || action === 'collapse') {
@@ -380,6 +378,10 @@ export function mountNotebookSuite(host, {
   });
   listen(root, 'change', event => {
     const target = event.target;
+    if (target.id === 'notebook-section-select') {
+      openNotebookSection(target.value);
+      return;
+    }
     if (target.id === 'slOnly') {
       ctx.sm.only = target.checked;
       ctx.renderSlides();

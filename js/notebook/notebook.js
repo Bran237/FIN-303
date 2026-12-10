@@ -37,7 +37,7 @@ export function installNotebook(ctx) {
     if (print) return '<section class="pn-sec"><h4>' + note.num + ' ' + title + '</h4>' + body + '</section>';
     const key = note.chapterId + ':' + note.num;
     const reviewKey = 'sec:' + key;
-    return `<details class="card nb notebook-subsection${standalone ? ' notebook-section' : ''}" id="${id}"${(openSections?.has(id) ?? !standalone) ? ' open' : ''}>
+    return `<details class="card nb notebook-subsection${standalone ? ' notebook-section' : ''}" id="${id}"${standalone ? ' data-study-section' : ''}${(openSections?.has(id) ?? !standalone) ? ' open' : ''}>
       <summary><span class="slnum">${note.num}</span> ${title}</summary>
       <div class="nbhead">
         <label class="nbchk"><input type="checkbox" data-nbdone="${key}"${ctx.NBDONE[key] ? ' checked' : ''}> Written in notebook</label>
@@ -47,7 +47,7 @@ export function installNotebook(ctx) {
     </details>`;
   }
 
-  function chapterReading({ print = false, openSections } = {}) {
+  function chapterReading({ print = false, openSections, activeSection } = {}) {
     const chapterId = ctx.chapterId;
     const notes = DB.notebooks.filter(note => note.chapterId === chapterId).map(note => {
       const id = `nb-${chapterId}-${note.index}`;
@@ -61,7 +61,7 @@ export function installNotebook(ctx) {
       id: `nb-${chapterId}-exam`, title: 'Exam review',
       html: ctx.examHTML(ctx.ch, { print })
     } : null;
-    return companionReading(chapterId, { notes, exam, print, openSections });
+    return companionReading(chapterId, { notes, exam, print, openSections, activeSection });
   }
 
   function chapterHeading() {
@@ -72,9 +72,11 @@ export function installNotebook(ctx) {
   ctx.renderNotebook = function renderNotebook() {
     const panel = ctx.$('#p-notebook');
     // Cross-tab progress updates rerender the chapter. Keep the sections the user opened.
-    const openSections = panel.dataset.chapterId === ctx.chapterId
+    const sameChapter = panel.dataset.chapterId === ctx.chapterId;
+    const openSections = sameChapter
       ? new Set([...panel.querySelectorAll('.notebook-section[open], .notebook-subsection[open]')].map(section => section.id))
       : null;
+    const activeSection = sameChapter ? panel.querySelector('#notebook-section-select')?.value : null;
     let html = '<h2>' + chapterHeading() + '</h2>';
     html += `<div class="nbactions">
       <button class="btn primary" type="button" data-act="print">Print notebook</button>
@@ -87,7 +89,7 @@ export function installNotebook(ctx) {
       if (sourceNotices[ctx.chapterId]) html += '<div class="callout">' + sourceNotices[ctx.chapterId] + '</div>';
       for (const notice of ctx.ch.missingHw || []) html += '<div class="callout"><b>Unavailable:</b> ' + notice + '</div>';
     }
-    panel.innerHTML = html + chapterReading({ openSections });
+    panel.innerHTML = html + chapterReading({ openSections, activeSection });
     if (ctx.ch) ctx.updateProgress();
   };
 

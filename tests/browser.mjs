@@ -133,6 +133,7 @@ try {
       assert.equal(await reading.locator('details.notebook-section > section.lo').count(), lessons.length);
       const first = reading.locator('section.lo').first();
       assert.equal(await first.locator('.notebook-copy').isVisible(), true);
+      assert.equal(await first.locator('.notebook-note-group:visible').count(), await first.locator('.notebook-note-group').count());
       assert.equal(await first.locator('.notebook-reference .lo-card').isVisible(), false);
       for (const lo of lessons) {
         const blocks = CONTENT.loProse[lo.code];
@@ -206,7 +207,7 @@ try {
     assert.ok(preservedFormula, 'Copy-ready bond valuation formula preserves subscripts and superscripts');
   });
 
-  await step('Notebook disclosures open from the section list and learning objectives', async () => {
+  await step('Notebook disclosures open from the section picker and learning objectives', async () => {
     await route('notebook', 'ch9');
     const panel = page.locator('#p-notebook');
     const sections = panel.locator('details.notebook-section');
@@ -214,11 +215,13 @@ try {
     const firstReading = panel.locator('[id="source-lo9.1"]');
     const second = panel.locator('[id="section-lo9.2"]');
     const secondReading = second.locator('section.lo');
+    const picker = panel.getByRole('combobox', { name: 'Jump to section' });
     assert.equal(await openSections.count(), 1);
     assert.equal(await firstReading.isVisible(), true);
     assert.equal(await secondReading.isVisible(), false);
     await second.locator(':scope > summary').press('Enter');
     assert.equal(await secondReading.isVisible(), true);
+    await page.waitForFunction(value => document.querySelector('select[aria-label="Jump to section"]')?.value === value, 'section-lo9.2');
     const reference = secondReading.locator('.notebook-reference:has(.lo-card)');
     assert.equal(await secondReading.locator('.notebook-copy').isVisible(), true);
     assert.equal(await reference.locator('.lo-card').isVisible(), false);
@@ -232,53 +235,76 @@ try {
     assert.equal(await openSections.count(), await sections.count());
     await panel.getByRole('button', { name: 'Collapse all sections' }).click();
     assert.equal(await openSections.count(), 0);
-    await panel.getByRole('navigation', { name: 'Chapter sections' }).getByRole('button', { name: '9.2' }).press('Enter');
-    assert.equal(await secondReading.isVisible(), true);
-    assert.equal(await second.locator('summary').first().evaluate(element => element === document.activeElement), true);
+    assert.equal(await picker.inputValue(), '');
+    await picker.selectOption('section-lo9.3');
+    const third = panel.locator('[id="section-lo9.3"]');
+    assert.equal(await third.locator('section.lo').isVisible(), true);
+    assert.equal(await openSections.count(), 1);
+    assert.equal(await third.locator(':scope > summary').evaluate(element => element === document.activeElement), true);
     await page.locator('.objective-details > summary').click();
     await page.locator('#objective-links [data-objective="lo9.5"]').click();
     assert.equal(await panel.locator('[id="source-lo9.5"]').isVisible(), true);
     assert.equal(await panel.locator('[id="source-lo9.5"]').evaluate(element => element === document.activeElement), true);
     await page.locator('.objective-details > summary').click();
+    await panel.getByRole('button', { name: 'Collapse all sections' }).click();
+    assert.equal(await picker.inputValue(), '');
+    await picker.selectOption('section-lo9.5');
+    assert.deepEqual(await openSections.evaluateAll(elements => elements.map(element => element.id)), ['section-lo9.5']);
+    await panel.locator('[id="section-lo9.5"] > summary').press('Space');
+    await page.waitForFunction(() => document.querySelector('select[aria-label="Jump to section"]')?.value === '');
   });
 
-  await step('Notebook advances through individual topics and sections by keyboard', async () => {
+  await step('Notebook exposes every topic and keeps section navigation within reach on desktop and mobile', async () => {
     await route('notebook', 'ch2');
     const panel = page.locator('#p-notebook');
     const first = panel.locator('[id="section-lo2.1"]');
     const second = panel.locator('[id="section-lo2.2"]');
+    const nav = panel.getByRole('navigation', { name: 'Chapter sections' });
+    const picker = nav.getByRole('combobox', { name: 'Jump to section' });
+    const previous = nav.getByRole('button', { name: 'Previous section' });
+    const next = nav.getByRole('button', { name: 'Next section' });
+    const numberedOpen = panel.locator('details.notebook-section[open]:has(> section.lo)');
     const firstCopy = first.locator('.notebook-copy');
     const topics = firstCopy.locator('.notebook-note-group');
-    const visibleTopics = firstCopy.locator('.notebook-note-group:visible');
-    const count = CONTENT.loProse['2.1'].length;
-    const status = index => firstCopy.getByText(`Topic ${index} of ${count}`, { exact: true });
-    const nextTopic = firstCopy.getByRole('button', { name: 'Next topic' });
-    const previousTopic = firstCopy.getByRole('button', { name: 'Previous topic' });
-    assert.equal(await topics.count(), count);
-    assert.equal(await visibleTopics.count(), 1);
-    assert.equal(await visibleTopics.locator('h5').textContent(), CONTENT.loProse['2.1'][0].heading);
-    assert.equal(await status(1).isVisible(), true);
-    assert.equal(await previousTopic.isDisabled(), true);
-    await nextTopic.press('Enter');
-    assert.equal(await visibleTopics.count(), 1);
-    assert.equal(await visibleTopics.locator('h5').textContent(), CONTENT.loProse['2.1'][1].heading);
-    assert.equal(await status(2).isVisible(), true);
-    assert.equal(await visibleTopics.evaluate(topic => topic.contains(document.activeElement)), true);
-    await previousTopic.press('Space');
-    assert.equal(await visibleTopics.locator('h5').textContent(), CONTENT.loProse['2.1'][0].heading);
+    assert.equal(await picker.inputValue(), 'section-lo2.1');
+    assert.equal(await previous.isDisabled(), true);
+    assert.deepEqual(await firstCopy.locator('.notebook-note-group:visible h5').allTextContents(), CONTENT.loProse['2.1'].map(block => block.heading));
+    assert.equal(await panel.getByRole('button', { name: /^(Previous topic|Next topic|Show all topics)$/ }).count(), 0);
 
-    await firstCopy.getByRole('button', { name: 'Show all topics' }).press('Enter');
-    assert.equal(await visibleTopics.count(), count);
-    await firstCopy.getByRole('button', { name: 'Show one topic' }).press('Enter');
-    assert.equal(await visibleTopics.count(), 1);
-    await first.getByRole('button', { name: 'Next section' }).press('Enter');
-    assert.equal(await first.locator('.notebook-copy').isVisible(), false);
-    assert.equal(await second.locator('.notebook-note-group:visible').count(), 1);
-    assert.equal(await second.locator(':scope > summary').evaluate(element => element === document.activeElement), true);
-    await second.getByRole('button', { name: 'Previous section' }).press('Space');
-    assert.equal(await second.locator('.notebook-copy').isVisible(), false);
-    assert.equal(await visibleTopics.count(), 1);
-    assert.equal(await first.locator(':scope > summary').evaluate(element => element === document.activeElement), true);
+    for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const initialNavTop = await nav.evaluate(element => element.getBoundingClientRect().top + window.scrollY);
+      await topics.last().evaluate(element => element.scrollIntoView({ block: 'start' }));
+      assert.ok(await page.evaluate(top => window.scrollY > top, initialNavTop), 'The page scrolled past the original section controls');
+      assert.ok(await next.evaluate(button => {
+        const rect = button.getBoundingClientRect();
+        const x = rect.x + rect.width / 2;
+        const y = rect.y + rect.height / 2;
+        return y >= 0 && y < window.innerHeight && button.contains(document.elementFromPoint(x, y));
+      }), 'Next section is on screen and operable after scrolling');
+      await next.click();
+      assert.equal(await picker.inputValue(), 'section-lo2.2');
+      assert.equal(await numberedOpen.count(), 1);
+      assert.equal(await firstCopy.isVisible(), false);
+      assert.equal(await second.locator('.notebook-note-group:visible').count(), CONTENT.loProse['2.2'].length);
+      assert.ok(await second.locator(':scope > summary').evaluate(element => {
+        const nav = document.querySelector('nav[aria-label="Chapter sections"]');
+        const top = element.getBoundingClientRect().top;
+        return document.activeElement === element && top >= nav.getBoundingClientRect().bottom - 1 && top < window.innerHeight;
+      }), 'The focused next section heading is visible below the sticky controls');
+      await previous.press('Space');
+      assert.equal(await picker.inputValue(), 'section-lo2.1');
+      assert.equal(await numberedOpen.count(), 1);
+      assert.equal(await first.locator(':scope > summary').evaluate(element => element === document.activeElement), true);
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+
+    const last = CONTENT.learningObjectives.filter(objective => objective.chapterId === 'ch2').at(-1);
+    await picker.selectOption(`section-${last.id}`);
+    assert.equal(await next.isDisabled(), true);
+    assert.equal(await previous.isEnabled(), true);
+    assert.deepEqual(await numberedOpen.evaluateAll(elements => elements.map(element => element.id)), [`section-${last.id}`]);
 
     await panel.getByRole('button', { name: 'Expand all sections' }).click();
     assert.equal(await panel.locator('.notebook-note-group:visible').count(), await panel.locator('.notebook-note-group').count());
