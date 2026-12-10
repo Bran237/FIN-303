@@ -101,7 +101,7 @@ try {
     await page.locator('#modePanelDashboard h1').waitFor();
     assert.equal(await page.locator('#startup-error').isVisible(), false);
     assert.equal(await page.locator('#main-navigation [data-section]').count(), 6);
-    assert.equal(await page.locator('#chapter-select option').count(), 10);
+    assert.equal(await page.locator('#chapter-select option').count(), 11);
     assert.equal((await page.request.get(`${base}missing-module.js`)).status(), 404);
   });
 
@@ -138,13 +138,13 @@ try {
         const blocks = CONTENT.loProse[lo.code];
         const objective = reading.locator(`[id="source-${lo.id}"]`);
         const copy = objective.locator('.notebook-copy');
-        const reference = objective.locator('details.notebook-reference');
+        const reference = objective.locator('details.notebook-reference:has(.lo-card)');
         assert.equal(await copy.locator('h4').textContent(), 'Write this down');
         assert.equal(await reference.locator(':scope > summary').textContent(), 'Full textbook reading');
         assert.equal(await reference.getAttribute('open'), null);
         assert.ok(await objective.evaluate(element => {
           const copy = element.querySelector('.notebook-copy');
-          const reference = element.querySelector('details.notebook-reference');
+          const reference = element.querySelector('details.notebook-reference:has(.lo-card)');
           return Boolean(copy.compareDocumentPosition(reference) & Node.DOCUMENT_POSITION_FOLLOWING);
         }), `Copy notes precede the full reading for ${lo.id}`);
         const excerpts = copy.locator('.notebook-note-group');
@@ -219,7 +219,7 @@ try {
     assert.equal(await secondReading.isVisible(), false);
     await second.locator(':scope > summary').press('Enter');
     assert.equal(await secondReading.isVisible(), true);
-    const reference = secondReading.locator('.notebook-reference');
+    const reference = secondReading.locator('.notebook-reference:has(.lo-card)');
     assert.equal(await secondReading.locator('.notebook-copy').isVisible(), true);
     assert.equal(await reference.locator('.lo-card').isVisible(), false);
     await reference.locator(':scope > summary').press('Enter');
@@ -232,7 +232,7 @@ try {
     assert.equal(await openSections.count(), await sections.count());
     await panel.getByRole('button', { name: 'Collapse all sections' }).click();
     assert.equal(await openSections.count(), 0);
-    await panel.locator('[data-source-jump="section-lo9.2"]').press('Enter');
+    await panel.getByRole('navigation', { name: 'Chapter sections' }).getByRole('button', { name: '9.2' }).press('Enter');
     assert.equal(await secondReading.isVisible(), true);
     assert.equal(await second.locator('summary').first().evaluate(element => element === document.activeElement), true);
     await page.locator('.objective-details > summary').click();
@@ -242,11 +242,57 @@ try {
     await page.locator('.objective-details > summary').click();
   });
 
-  await step('Chapters 9 and 10 expose Notebook, worked examples and the full quiz bank', async () => {
-    for (const id of ['ch9', 'ch10']) {
+  await step('Notebook advances through individual topics and sections by keyboard', async () => {
+    await route('notebook', 'ch2');
+    const panel = page.locator('#p-notebook');
+    const first = panel.locator('[id="section-lo2.1"]');
+    const second = panel.locator('[id="section-lo2.2"]');
+    const firstCopy = first.locator('.notebook-copy');
+    const topics = firstCopy.locator('.notebook-note-group');
+    const visibleTopics = firstCopy.locator('.notebook-note-group:visible');
+    const count = CONTENT.loProse['2.1'].length;
+    const status = index => firstCopy.getByText(`Topic ${index} of ${count}`, { exact: true });
+    const nextTopic = firstCopy.getByRole('button', { name: 'Next topic' });
+    const previousTopic = firstCopy.getByRole('button', { name: 'Previous topic' });
+    assert.equal(await topics.count(), count);
+    assert.equal(await visibleTopics.count(), 1);
+    assert.equal(await visibleTopics.locator('h5').textContent(), CONTENT.loProse['2.1'][0].heading);
+    assert.equal(await status(1).isVisible(), true);
+    assert.equal(await previousTopic.isDisabled(), true);
+    await nextTopic.press('Enter');
+    assert.equal(await visibleTopics.count(), 1);
+    assert.equal(await visibleTopics.locator('h5').textContent(), CONTENT.loProse['2.1'][1].heading);
+    assert.equal(await status(2).isVisible(), true);
+    assert.equal(await visibleTopics.evaluate(topic => topic.contains(document.activeElement)), true);
+    await previousTopic.press('Space');
+    assert.equal(await visibleTopics.locator('h5').textContent(), CONTENT.loProse['2.1'][0].heading);
+
+    await firstCopy.getByRole('button', { name: 'Show all topics' }).press('Enter');
+    assert.equal(await visibleTopics.count(), count);
+    await firstCopy.getByRole('button', { name: 'Show one topic' }).press('Enter');
+    assert.equal(await visibleTopics.count(), 1);
+    await first.getByRole('button', { name: 'Next section' }).press('Enter');
+    assert.equal(await first.locator('.notebook-copy').isVisible(), false);
+    assert.equal(await second.locator('.notebook-note-group:visible').count(), 1);
+    assert.equal(await second.locator(':scope > summary').evaluate(element => element === document.activeElement), true);
+    await second.getByRole('button', { name: 'Previous section' }).press('Space');
+    assert.equal(await second.locator('.notebook-copy').isVisible(), false);
+    assert.equal(await visibleTopics.count(), 1);
+    assert.equal(await first.locator(':scope > summary').evaluate(element => element === document.activeElement), true);
+
+    await panel.getByRole('button', { name: 'Expand all sections' }).click();
+    assert.equal(await panel.locator('.notebook-note-group:visible').count(), await panel.locator('.notebook-note-group').count());
+    const examples = first.locator('details:has(.notebook-examples)');
+    assert.equal(await examples.getAttribute('open'), null);
+    await examples.locator(':scope > summary').press('Enter');
+    assert.equal(await examples.locator('article.card:visible').count(), CONTENT.caseStudies.filter(item => item.lo === '2.1').length);
+  });
+
+  await step('Chapters 9–11 expose Notebook, worked examples and the full quiz bank', async () => {
+    for (const id of ['ch9', 'ch10', 'ch11']) {
       await route('notebook', id);
       await page.getByRole('button', { name: 'Expand all sections' }).click();
-      const reference = page.locator('#p-notebook .notebook-reference').first();
+      const reference = page.locator('#p-notebook .notebook-reference:has(.lo-card)').first();
       await reference.locator(':scope > summary').click();
       const term = reference.locator('.term[data-cid]:visible').first();
       const concept = await term.getAttribute('data-cid');
@@ -272,7 +318,7 @@ try {
       assert.ok((await page.locator('#modePanelPractice .panel-header').innerText()).includes(`Q 1/${count}`));
     }
     await page.setViewportSize({ width: 390, height: 844 });
-    await route('notebook', 'ch10');
+    await route('notebook', 'ch11');
     await page.getByRole('button', { name: 'Expand all sections' }).click();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -506,7 +552,7 @@ try {
     assert.equal(await page.locator('#p-notebook details.hl[open]:visible > summary').count(), 1);
     await route('dashboard', 'ch1');
     assert.match(await page.locator('.shared-dashboard').innerText(), /\/57/);
-    assert.equal(await page.locator('.shared-dashboard [data-open-section="notebook"]').count(), 10);
+    assert.equal(await page.locator('.shared-dashboard [data-open-section="notebook"]').count(), 11);
     await page.locator('.shared-dashboard [data-open-section="textbook"][data-chapter="ch8"]').click();
     assert.equal(await page.locator('#chapter-ch8').isVisible(), true);
     await route('dashboard', 'ch7');

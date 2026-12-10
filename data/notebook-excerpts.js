@@ -1235,5 +1235,80 @@ export const NOTEBOOK_EXCERPTS = {
       "<b>Costs of capital for projects of differing risk:</b> project risk is hard to measure, so adjusting the cost of capital is hard.",
       "<b>Capital structure weights:</b> the target capital structure was taken as given; establishing it is a major task (Chapter 14)."
     ]
+  ],
+  "11.1": [
+    [
+      "<i>capital</i> refers to long-term assets used in production, a <i>budget</i> is a plan of projected expenditures, and the <i>capital budget</i> is a summary of planned investments in long-term assets.",
+      "Capital budgeting is the whole process of analyzing projects and deciding which ones to include in the capital budget."
+    ],
+    [
+      "Security valuation and capital budgeting use the same concepts: forecast a set of cash flows, find their present value, and invest only if the PV of the inflows exceeds the cost.",
+      "Same PV logic as security valuation, but firms create projects and influence their cash flows.",
+      "The five criteria are: (1) net present value (NPV), (2) internal rate of return (IRR), (3) modified internal rate of return (MIRR), (4) regular payback and (5) discounted payback.",
+      "<b>The NPV is the best method</b>, primarily because it addresses directly the central goal of financial management, maximizing shareholder wealth; however, all the methods provide useful information.",
+      "Replacement: needed to continue current operations",
+      "Replacement: cost reduction",
+      "Expansion of existing products or markets",
+      "Expansion into new products or markets",
+      "Safety and/or environmental projects",
+      "Other projects",
+      "Mergers"
+    ]
+  ],
+  "11.2": [
+    [
+      "In Chapter 9 the value of the firm equals the PV of the free cash flows it produces; similarly, the value of a project is its net present value (NPV), the present value of the project's free cash flows discounted at the cost of capital.",
+      "NPV = CF<sub>0</sub> + CF<sub>1</sub>/(1 + r)<sup>1</sup> + CF<sub>2</sub>/(1 + r)<sup>2</sup> + ... + CF<sub>N</sub>/(1 + r)<sup>N</sup> = Σ CF<sub>t</sub>/(1 + r)<sup>t</sup>",
+      "CF<sub>t</sub> = expected cash flow at time t; r = the project's risk-adjusted cost of capital (WACC); N = project life. The initial investment is a negative cash flow.",
+      "<b>Independent projects:</b> if NPV exceeds zero, accept the project.",
+      "<b>Mutually exclusive projects:</b> accept the project with the highest positive NPV. If no project has a positive NPV, reject them all.",
+      "In Excel use =NPV(rate, CF1:CF4) + CF0 (Excel's NPV function treats the first value as t = 1, so the t = 0 cash flow is added outside).",
+      "Calculator: CF register, I/YR = r, press NPV."
+    ]
+  ],
+  "11.3": [
+    [
+      "IRR = discount rate that makes NPV = 0; an estimate of the project's rate of return.",
+      "NPV = CF<sub>0</sub> + CF<sub>1</sub>/(1 + IRR)<sup>1</sup> + ... + CF<sub>N</sub>/(1 + IRR)<sup>N</sup> = 0",
+      "<b>Independent projects:</b> if IRR exceeds the project's WACC, accept; if less, reject.",
+      "<b>Mutually exclusive projects:</b> accept the project with the highest IRR, provided that IRR is greater than WACC. Reject all if the best IRR does not exceed WACC.",
+      "IRR can conflict with NPV for mutually exclusive projects; use NPV."
+    ]
+  ],
+  "11.4": [
+    [
+      "Normal = one sign change; nonnormal = outflow after inflows begin (more than one sign change).",
+      "Nonnormal cash flows can produce multiple IRRs (M: 25% and 400%).",
+      "NPV and MIRR avoid the problem.",
+      "Multiple outflows at the start (- - - + + +) are still normal."
+    ]
+  ],
+  "11.5": [
+    [
+      "The NPV calculation assumes cash inflows can be reinvested at the project's risk-adjusted WACC, whereas the IRR calculation assumes cash flows can be reinvested at the IRR (reinvestment rate assumptions).",
+      "WACC is more realistic: the firm can raise capital at WACC and cash flows save that cost.",
+      "If the true reinvestment rate is less than the IRR, the true rate of return must be less than the calculated IRR, so the IRR is misleading as a measure of profitability.",
+      "The reinvestment assumption is about the cash flows the project produces, not about the initial cost."
+    ]
+  ],
+  "11.6": [
+    [
+      "The modified IRR (MIRR) is similar to the regular IRR except that it assumes cash flows are reinvested at the WACC (or some other explicit rate if more reasonable).",
+      "<b>PV of outflows.</b> S has one outflow, -$1,000 at t = 0 (not discounted, so its PV is -$1,000). With additional outflows, find the PV of each at t = 0 and sum them.",
+      "<b>Terminal value (TV).</b> Compound each inflow at the WACC out to the terminal year (the year the last inflow is received)",
+      "<b>Find the MIRR.</b> The discount rate that makes the PV of the TV equal the cost is the MIRR.",
+      "Advantages: realistic reinvestment; only one MIRR.",
+      "Conclusions (NPV is best): for <i>independent</i> projects with normal cash flows the NPV, IRR and MIRR always reach the same accept/reject conclusion; if projects are <i>mutually exclusive</i> and differ in size, conflicts can arise and the NPV is best because it selects the project that maximizes value."
+    ]
+  ],
+  "11.7": [
+    [
+      "NPV profile: NPV vs. discount rate; y-intercept = sum of undiscounted CFs, x-intercept = IRR.",
+      "Crossover rate = IRR of the differences in cash flows (Δ = CF<sub>S</sub> - CF<sub>L</sub>)",
+      "A project with most cash flows in later years has an NPV that declines sharply if the cost of capital increases.",
+      "Two basic conditions (timing and size differences) cause NPV profiles to cross: (1) <b>timing differences</b>: most of one project's cash flows come early while most of the other's come late (S and L); (2) <b>project size (scale) differences</b>: the amount invested in one project is larger than in the other.",
+      "Independent, normal projects never have NPV-IRR conflicts.",
+      "Since NPV assumes reinvestment at the cost of capital, which is generally the best assumption, <b>when conflicts exist between mutually exclusive projects, use the NPV method</b>."
+    ]
   ]
 };

@@ -3,8 +3,8 @@
   "sources": [
     {
       "filename": "Financial Management Study Companion.html",
-      "fileSha256": "b7ad2c6931df035fa33164fbe6aaadb05c396716fb48db9fb8f671c8d5071677",
-      "canonicalContentSha256": "dc486607b3314a0d5012ab49fbc427f7e855c08d1dbb6722524bb6a95ca8dab3"
+      "fileSha256": "1ee37c2832a5fa273c0c9f575229dff47ef9c43f0cbf5c3e61012f1a21baee66",
+      "canonicalContentSha256": "26651fd2f2186a643d1389d2988814cb7590201b86be137ff42efb750b0f17de"
     },
     {
       "filename": "FIN 303 · Notebook Study Guide (Chapters 3–8).html",
@@ -13,12 +13,12 @@
     }
   ],
   "counts": {
-    "chapters": 10,
-    "originalLearningObjectives": 79,
+    "chapters": 11,
+    "originalLearningObjectives": 86,
     "supplementalObjectives": 22,
-    "concepts": 435,
-    "caseStudies": 53,
-    "companionQuizzes": 470,
+    "concepts": 466,
+    "caseStudies": 62,
+    "companionQuizzes": 565,
     "notebookSections": 57,
     "workedHomework": 71,
     "conceptHomework": 39,
@@ -28,12 +28,12 @@
     "slides": 150
   },
   "registryCounts": {
-    "learningObjectives": 101,
+    "learningObjectives": 108,
     "notebooks": 57,
     "homework": 114,
-    "quizzes": 556,
-    "flashcards": 687,
-    "formulas": 567,
-    "summaries": 200
+    "quizzes": 651,
+    "flashcards": 718,
+    "formulas": 570,
+    "summaries": 208
   }
 }

@@ -16,7 +16,7 @@ The module hosts keep event delegation and queries local. Feature controls must 
 
 `data/database.js` derives a central registry for chapters, learning objectives, readings, Notebook sections, financial formulas, homework, flashcards, and quizzes. It exports compatibility-shaped original objects for migrated renderers and canonical records for cross-module links.
 
-Chapter identifiers are `ch1` through `ch10`. The uploaded Companion supplies 79 objectives and their complete readings across all ten chapters. The separate Notebook source covers Chapters 3–8 and contributes 22 supplemental topics. `NOTEBOOK_OBJECTIVE_MAP` links Notebook sections to Companion objectives by subject and preserves original Notebook topic IDs for Chapters 6–8. The Notebook renders the Companion readings, wrap-ups, examples and glossary from the shared data, with separate access to the supplied Notebook notes and homework.
+Chapter identifiers are `ch1` through `ch11`. The uploaded Companion supplies 86 objectives and their complete readings across all 11 chapters. The separate Notebook source covers Chapters 3–8 and contributes 22 supplemental topics. `NOTEBOOK_OBJECTIVE_MAP` links Notebook sections to Companion objectives by subject and preserves original Notebook topic IDs for Chapters 6–8. The Notebook renders the Companion readings, wrap-ups, examples and glossary from the shared data, with separate access to the supplied Notebook notes and homework.
 
 A feature should look up records in this shared layer and attach canonical chapter/objective metadata to rendered content. It should not fork a new content database. Related homework retains backreferences to the corresponding Notebook notes so it appears immediately after those notes.
 

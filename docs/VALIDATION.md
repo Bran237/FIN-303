@@ -2,7 +2,7 @@
 
 The supplied Study Companion and Notebook were examined before migration. Their educational data was extracted without rewriting textbook prose, original quotations, notes, questions, or worked solutions. `data/provenance.json` records source fingerprints and collection counts; data tests compare the migrated objects against independently extracted fingerprints.
 
-The updated central registry contains ten chapters, 79 Companion learning objectives plus 22 supplemental Notebook topics, 57 Notebook sections, 114 homework records, 556 quiz questions, 687 flashcards, 567 formula records, and 200 reading and summary records across both source collections. Formula records retain their source context rather than deduplicating away explanations.
+The updated central registry contains 11 chapters, 86 Companion learning objectives plus 22 supplemental Notebook topics, 57 Notebook sections, 114 homework records, 651 quiz questions, 718 flashcards, 570 formula records, and 208 reading and summary records across both source collections. Formula records retain their source context rather than deduplicating away explanations.
 
 ## Checks for the full Companion import
 
@@ -30,7 +30,7 @@ These checks ran against the working checkout with system Chromium. Publication 
 
 ## Preserved source limitations
 
-The Companion covers Chapters 1–10 and the separate Notebook Study Guide covers Chapters 3–8. Browser checks compare every Companion reading and wrap-up in Notebook to the source markup. Existing Notebook notes, worked homework, practice decks, and source-specific notices are preserved for Chapters 3–8.
+The Companion covers Chapters 1–11 and the separate Notebook Study Guide covers Chapters 3–8. Browser checks compare every Companion reading and wrap-up in Notebook to the source markup. Existing Notebook notes, worked homework, practice decks, and source-specific notices are preserved for Chapters 3–8.
 
 Progress is browser-local, with portable backups. Automatic shared Firebase synchronization is replaced to meet the requirement for GitHub Pages without a backend. Same-origin legacy browser data migrates automatically, including corrected Chapter 5–6 section keys and already-migrated Notebook records; an uploaded HTML file cannot include another origin's separately stored browser progress.
 
