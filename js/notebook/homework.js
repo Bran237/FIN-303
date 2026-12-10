@@ -10,7 +10,7 @@ export function installHomework(ctx) {
   };
   ctx.buildSlideMap = function buildSlideMap() {
     const m = {};
-    (ctx.ch.slides || []).forEach(sl => (sl.hw || []).forEach(x => {
+    (ctx.homeworkChapter.slides || []).forEach(sl => (sl.hw || []).forEach(x => {
       const id = ctx.parseHw(x).id;
       m[id] = m[id] || [];
       if (m[id].indexOf(sl.n) < 0) m[id].push(sl.n);
@@ -19,7 +19,7 @@ export function installHomework(ctx) {
   };
   ctx.buildSecOf = function buildSecOf() {
     const m = {};
-    (ctx.ch.notebook || []).forEach((s, i) => (s.hw || []).forEach(x => {
+    (ctx.homeworkChapter.sections || ctx.homeworkChapter.notebook || []).forEach((s, i) => (s.hw || []).forEach(x => {
       const e = ctx.parseHw(x);
       (m[e.id] = m[e.id] || []).push({
         num: s.num,
@@ -34,7 +34,7 @@ export function installHomework(ctx) {
     return m ? Math.min.apply(null, m) : 999;
   };
   ctx.slideBadge = function slideBadge(id) {
-    if (!ctx.ch.slides) return '';
+    if (!ctx.homeworkChapter.slides) return '';
     const m = ctx.SM[id];
     if (!m) return '<div class="hint" style="margin:-2px 0 8px">Slides: none (textbook only)</div>';
     return '<div class="hint" style="margin:-2px 0 8px">Slides: ' + m.slice().sort((a, b) => a - b).map(n => '<a href="#" data-slide="' + n + '">' + n + '</a>').join(', ') + '</div>';
@@ -66,10 +66,10 @@ export function installHomework(ctx) {
   ctx.probHTML = function probHTML(pr, want, o, secNum) {
     o = o || {};
     const parts = want ? pr.parts.filter(p => want.indexOf(p.l) >= 0 || want.indexOf(p.ask) >= 0) : pr.parts;
-    const key = ctx.ch.id + ':' + pr.id;
-    let h = '<div class="prob2"' + ctx.homeworkAttributes(pr.id) + (o.idp ? ' id="' + o.idp + '-' + ctx.ch.id + '-' + pr.id + '"' : '') + '><div class="p2head"><h4>' + pr.title + '</h4>' + (pr.tag ? '<span class="badge ' + ctx.tagClass(pr.tag) + '">' + ctx.tagLabel(pr.tag) + '</span>' : '') + (o.noctl || o.print ? '' : '<span class="p2ctl">' + ctx.ctl(key) + '</span>') + '</div>';
+    const key = ctx.homeworkChapter.id + ':' + pr.id;
+    let h = '<div class="prob2"' + ctx.homeworkAttributes(pr.id) + (o.idp ? ' id="' + o.idp + '-' + ctx.homeworkChapter.id + '-' + pr.id + '"' : '') + '><div class="p2head"><h4>' + pr.title + '</h4>' + (pr.tag ? '<span class="badge ' + ctx.tagClass(pr.tag) + '">' + ctx.tagLabel(pr.tag) + '</span>' : '') + (o.noctl || o.print ? '' : '<span class="p2ctl">' + ctx.ctl(key) + '</span>') + '</div>';
     h += ctx.qBox(pr);
-    h += '<div class="given"><b>Given:</b> ' + pr.given + '</div>';
+    if (pr.given) h += '<div class="given"><b>Given:</b> ' + pr.given + '</div>';
     if (want && pr.parts.length > parts.length) {
       h += '<div class="hint"><b>This section:</b> ' + parts.map(p => p.l ? 'part ' + p.l : p.ask).join(', ') + '.';
       if (!o.print && !o.noxref) {
@@ -91,8 +91,8 @@ export function installHomework(ctx) {
   };
   ctx.conceptHTML = function conceptHTML(c, o) {
     o = o || {};
-    const key = ctx.ch.id + ':' + c.id;
-    let h = '<div class="prob2"' + ctx.homeworkAttributes(c.id) + (o.idp ? ' id="' + o.idp + '-' + ctx.ch.id + '-' + c.id + '"' : '') + '><div class="p2head"><h4>' + c.title + '</h4>' + (c.tag ? '<span class="badge ' + ctx.tagClass(c.tag) + '">' + ctx.tagLabel(c.tag) + '</span>' : '') + (o.noctl || o.print ? '' : '<span class="p2ctl">' + ctx.ctl(key) + '</span>') + '</div>';
+    const key = ctx.homeworkChapter.id + ':' + c.id;
+    let h = '<div class="prob2"' + ctx.homeworkAttributes(c.id) + (o.idp ? ' id="' + o.idp + '-' + ctx.homeworkChapter.id + '-' + c.id + '"' : '') + '><div class="p2head"><h4>' + c.title + '</h4>' + (c.tag ? '<span class="badge ' + ctx.tagClass(c.tag) + '">' + ctx.tagLabel(c.tag) + '</span>' : '') + (o.noctl || o.print ? '' : '<span class="p2ctl">' + ctx.ctl(key) + '</span>') + '</div>';
     if (c.q) h += ctx.qBox(c);
     if (o.print) h += '<div class="solp"><b>Answer:</b>' + c.body + '</div>';else h += '<details class="sol"' + (o.open ? ' open' : '') + '><summary>Show answer</summary>' + c.body + '</details>';
     if (c.tip) {
@@ -102,9 +102,9 @@ export function installHomework(ctx) {
   };
   ctx.st1HTML = function st1HTML(want, secNum, o) {
     o = o || {};
-    const rows = (ctx.ch.st1 || []).filter(r => !want || want.indexOf(r[0].charAt(0)) >= 0);
-    const key = ctx.ch.id + ':st1@' + (secNum || 'all');
-    let h = '<div class="prob2"' + ctx.homeworkAttributes('st1') + (o.idp && !secNum ? ' id="' + o.idp + '-' + ctx.ch.id + '-st1"' : '') + '><div class="p2head"><h4>ST-1 key terms</h4><span class="badge asg">Assigned</span>' + (o.noctl || o.print || !secNum ? '' : '<span class="p2ctl">' + ctx.ctl(key) + '</span>') + '</div>' + ctx.st1QBox(want);
+    const rows = (ctx.homeworkChapter.st1 || []).filter(r => !want || want.indexOf(r[0].charAt(0)) >= 0);
+    const key = ctx.homeworkChapter.id + ':st1@' + (secNum || 'all');
+    let h = '<div class="prob2"' + ctx.homeworkAttributes('st1') + (o.idp && !secNum ? ' id="' + o.idp + '-' + ctx.homeworkChapter.id + '-st1"' : '') + '><div class="p2head"><h4>ST-1 key terms</h4><span class="badge asg">' + (ctx.homeworkChapter.assignmentNote ? 'Recommended' : 'Assigned') + '</span>' + (o.noctl || o.print || !secNum ? '' : '<span class="p2ctl">' + ctx.ctl(key) + '</span>') + '</div>' + ctx.st1QBox(want);
     const tbl = '<div class="scroll"><table><tbody>' + rows.map(r => '<tr><td><b>' + r[0] + '</b></td><td>' + r[1] + '</td></tr>').join('') + '</tbody></table></div>';
     if (o.print) h += '<div class="solp">' + tbl + '</div>';else h += '<details class="sol"' + (o.open ? ' open' : '') + '><summary>Show definitions</summary>' + tbl + '</details>';
     return h + '</div>';
@@ -112,9 +112,9 @@ export function installHomework(ctx) {
   ctx.itemHTML = function itemHTML(x, secNum, o) {
     const e = ctx.parseHw(x);
     if (e.id === 'st1') return ctx.st1HTML(e.parts, secNum, o);
-    const pr = ctx.ch.homework.find(q => q.id === e.id);
+    const pr = ctx.homeworkChapter.homework.find(q => q.id === e.id);
     if (pr) return ctx.probHTML(pr, e.parts, o, secNum);
-    const c = ctx.ch.homeworkConcept.find(q => q.id === e.id);
+    const c = ctx.homeworkChapter.homeworkConcept.find(q => q.id === e.id);
     if (c) return ctx.conceptHTML(c, o);
     return '';
   };
@@ -143,32 +143,29 @@ export function installHomework(ctx) {
     return h;
   };
   ctx.renderHomework = function renderHomework() {
-    let h = '<h2>All homework (reference)</h2>';
-    const calc = ctx.ch.calcNote || '<b>Calculator note:</b> Chapter 3 needs only basic arithmetic (÷, ×, −). There are no time-value-of-money keys here. That starts in Chapter 5. Tip: type (1 − T) as its own step so you don\'t mis-key it.';
-    h += '<div class="callout">' + calc + '</div>';
-    if (ctx.ch.slides) h += '<p class="hint">Listed in the order each problem first appears in your slides. For the study flow, use the Notebook tab, which puts each problem right after its concept.</p>';
-    (ctx.ch.missingHw || []).forEach(m => {
+    const chapter = ctx.homeworkChapter;
+    const open = !chapter.assignmentNote;
+    let h = open ? '<h2>All homework (reference)</h2>' : '<h2>Chapter ' + chapter.id.slice(2) + ' homework</h2>';
+    if (chapter.assignmentNote) {
+      h += '<div class="callout">' + chapter.assignmentNote + '</div>';
+      h += '<h3>Numerical problems</h3>';
+    } else {
+      const calc = chapter.calcNote || "<b>Calculator note:</b> Chapter 3 needs only basic arithmetic (÷, ×, −). There are no time-value-of-money keys here. That starts in Chapter 5. Tip: type (1 − T) as its own step so you don't mis-key it.";
+      h += '<div class="callout">' + calc + '</div>';
+    }
+    if (chapter.slides) h += '<p class="hint">Listed in the order each problem first appears in your slides. For the study flow, use the Notebook tab, which puts each problem right after its concept.</p>';
+    (chapter.missingHw || []).forEach(m => {
       h += '<div class="callout"><b>Unavailable:</b> ' + m + '</div>';
     });
-    ctx.ch.homework.slice().sort((a, b) => ctx.firstSlide(a.id) - ctx.firstSlide(b.id)).forEach(pr => {
-      h += '<div class="card">' + ctx.slideBadge(pr.id) + ctx.probHTML(pr, null, {
-        open: true,
-        idp: 'hw'
-      }) + '</div>';
+    chapter.homework.slice().sort((a, b) => ctx.firstSlide(a.id) - ctx.firstSlide(b.id)).forEach(pr => {
+      h += '<div class="card">' + ctx.slideBadge(pr.id) + ctx.probHTML(pr, null, { open, idp: 'hw' }) + '</div>';
     });
     h += '<h3>Conceptual questions</h3>';
-    ctx.ch.homeworkConcept.slice().sort((a, b) => ctx.firstSlide(a.id) - ctx.firstSlide(b.id)).forEach(c => {
-      h += '<div class="card">' + ctx.slideBadge(c.id) + ctx.conceptHTML(c, {
-        open: true,
-        idp: 'hw'
-      }) + '</div>';
+    chapter.homeworkConcept.slice().sort((a, b) => ctx.firstSlide(a.id) - ctx.firstSlide(b.id)).forEach(c => {
+      h += '<div class="card">' + ctx.slideBadge(c.id) + ctx.conceptHTML(c, { open, idp: 'hw' }) + '</div>';
     });
-    if (ctx.ch.st1 && ctx.ch.st1.length) {
-      h += '<div class="card">' + ctx.slideBadge('st1') + ctx.st1HTML(null, null, {
-        open: true,
-        idp: 'hw',
-        noctl: true
-      }) + '</div>';
+    if (chapter.st1?.length) {
+      h += '<div class="card">' + ctx.slideBadge('st1') + ctx.st1HTML(null, null, { open, idp: 'hw', noctl: true }) + '</div>';
     }
     ctx.$('#p-homework').innerHTML = h;
   };

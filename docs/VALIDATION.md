@@ -2,7 +2,7 @@
 
 The supplied Study Companion and Notebook were examined before migration. Their educational data was extracted without rewriting textbook prose, original quotations, notes, questions, or worked solutions. `data/provenance.json` records source fingerprints and collection counts; data tests compare the migrated objects against independently extracted fingerprints.
 
-The updated central registry contains 11 chapters, 86 Companion learning objectives plus 22 supplemental Notebook topics, 57 Notebook sections, 114 homework records, 651 quiz questions, 718 flashcards, 570 formula records, and 208 reading and summary records across both source collections. Formula records retain their source context rather than deduplicating away explanations.
+The updated central registry contains 11 chapters, 86 Companion learning objectives plus 22 supplemental Notebook topics, 57 Notebook sections, 125 homework records, 651 quiz questions, 718 flashcards, 581 formula records, and 208 reading and summary records across the source collections. Formula records retain their source context rather than deduplicating away explanations.
 
 ## Checks for the full Companion import
 

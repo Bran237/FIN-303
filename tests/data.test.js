@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { CONTENT, NOTEBOOK_CHAPTERS, DB, learningObjectiveIds, getChapter, getNotebookChapter } from '../data/database.js';
+import { CONTENT, NOTEBOOK_CHAPTERS, DB, learningObjectiveIds, getChapter, getHomeworkChapter, getNotebookChapter } from '../data/database.js';
 import { st1QBox } from '../data/notebook-source.js';
 
 const fingerprint = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -22,10 +22,10 @@ test('all supplied chapters and source collections are preserved', () => {
     ['ch7', 13, 12, 14, 57, 16, 26], ['ch8', 7, 8, 5, 33, 16, 29],
   ]);
   assert.equal(DB.notebooks.length, 57);
-  assert.equal(DB.homework.length, 114);
+  assert.equal(DB.homework.length, 125);
   assert.equal(DB.quizzes.length, 651);
   assert.equal(DB.flashcards.length, 718);
-  assert.equal(DB.formulas.length, 570);
+  assert.equal(DB.formulas.length, 581);
 });
 
 test('all normalized records resolve to canonical chapter and objective identifiers', () => {
@@ -97,4 +97,22 @@ test('new bond key-term questions include the complete a–l assignment', () => 
   assert.match(html, /<b>k\.<\/b>/);
   assert.match(html, /<b>l\.<\/b>/);
   assert.ok(html.includes(chapter.st1q.l));
+});
+
+test('Chapter 9 homework includes the entire recommended assignment and links every item to its textbook section', () => {
+  const chapter = getHomeworkChapter('ch9');
+  const items = DB.homework.filter(item => item.chapterId === 'ch9');
+  assert.deepEqual(items.map(item => item.sourceId), ['p91', 'p92', 'p93', 'p94', 'p95', 'p911', 'p912', 'p913', 'q93', 'q94', 'st1']);
+  assert.match(chapter.assignmentNote, /FIN303_chapter9\.pptx, slide 28/);
+  for (const item of items) {
+    const sections = chapter.sections.filter(section => section.hw.some(ref => ref.split('|')[0] === item.sourceId));
+    assert.ok(sections.length);
+    assert.deepEqual(item.learningObjectiveIds, sections.map(section => 'lo' + section.num));
+    assert.equal(item.provenance.source, 'Chapter 9 textbook screenshots');
+  }
+  const termLetters = chapter.sections.flatMap(section => section.hw
+    .filter(ref => ref.startsWith('st1|')).flatMap(ref => ref.split('|')[2].split(',')));
+  assert.deepEqual(termLetters.sort(), 'abcdefghijk'.split(''));
+  assert.equal(chapter.st1.length, 23);
+  assert.equal(getNotebookChapter('ch9'), null);
 });

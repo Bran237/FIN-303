@@ -1,4 +1,4 @@
-import { NOTEBOOK_CHAPTERS, DB, learningObjectiveIds, getChapter, getNotebookChapter } from '../../data/database.js';
+import { NOTEBOOK_CHAPTERS, DB, learningObjectiveIds, getChapter, getHomeworkChapter, getNotebookChapter } from '../../data/database.js';
 import { qBox, st1QBox } from '../../data/notebook-source.js';
 import { installHomework } from './homework.js';
 import { installDashboard } from './dashboard.js';
@@ -56,6 +56,7 @@ export function mountNotebookSuite(host, {
     root,
     CHAPTERS: NOTEBOOK_CHAPTERS,
     ch: null,
+    homeworkChapter: null,
     chapterId: null,
     curTab: 'notebook',
     SM: {},
@@ -84,7 +85,7 @@ export function mountNotebookSuite(host, {
     },
     $: selector => root.querySelector(selector),
     qBox,
-    st1QBox: want => st1QBox(want, ctx.ch),
+    st1QBox: want => st1QBox(want, ctx.homeworkChapter),
     saveJ: () => save(),
     homeworkAttributes(id) {
       const record = DB.homework.find(item => item.id === `homework:${ctx.chapterId}:${id}`);
@@ -191,12 +192,21 @@ export function mountNotebookSuite(host, {
   }
   function renderAll() {
     if (!ctx.chapterId) return;
-    if (ctx.ch) {
+    if (ctx.homeworkChapter) {
       ctx.SM = ctx.buildSlideMap();
       ctx.SECOF = ctx.buildSecOf();
+      ctx.renderHomework();
+    }
+    if (!ctx.ch) {
+      const panel = ctx.$('#p-homework');
+      if (!ctx.homeworkChapter) panel.replaceChildren();
+      panel.insertAdjacentHTML('beforeend', `${companionExamples(ctx.chapterId)}
+        <div class="nbactions"><button type="button" class="btn" data-suite-tab="notebook">Chapter notes</button>
+        <button type="button" class="btn" data-suite-tab="companion-practice">Practice questions</button></div>`);
+    }
+    if (ctx.ch) {
       ctx.renderSummary();
       ctx.renderSlides();
-      ctx.renderHomework();
       ctx.renderExamReview();
       ctx.renderDashboard();
       ctx.fcBuild();
@@ -217,7 +227,8 @@ export function mountNotebookSuite(host, {
     const chapter = getNotebookChapter(chapterId);
     if (ctx.chapterId === chapterId && ctx.ch === chapter) return;
     ctx.chapterId = chapterId;
-    ctx.ch = chapter || null;
+    ctx.ch = chapter;
+    ctx.homeworkChapter = getHomeworkChapter(chapterId);
     restoreCards();
     renderAll();
   }
@@ -235,19 +246,14 @@ export function mountNotebookSuite(host, {
       ctx.$(`#p-${name}`).hidden = name !== ctx.curTab;
     });
     renderSubnav();
-    const panel = ctx.$(`#p-${ctx.curTab}`);
-    if (!ctx.ch && ctx.curTab === 'homework') {
-      panel.innerHTML = `${companionExamples(chapterId)}
-        <div class="nbactions"><button type="button" class="btn" data-suite-tab="notebook">Chapter notes</button>
-        <button type="button" class="btn" data-suite-tab="companion-practice">Practice questions</button></div>`;
-    } else if (ctx.curTab === 'cards') ctx.fcRender();
+    if (ctx.curTab === 'cards') ctx.fcRender();
     if (anchor) {
       const note = DB.notebooks.find(item => item.chapterId === chapterId && (item.id === anchor || item.learningObjectiveIds.includes(anchor)));
       jumpToSection(note && ctx.curTab === 'notebook' ? `nb-${chapterId}-${note.index}` : anchor);
     }
   }
   function stats(chapterId) {
-    const chapter = getNotebookChapter(chapterId);
+    const chapter = getHomeworkChapter(chapterId);
     return chapter ? ctx.chapterStats(chapter) : {
       ...EMPTY
     };

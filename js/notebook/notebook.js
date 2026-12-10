@@ -61,7 +61,10 @@ export function installNotebook(ctx) {
       id: `nb-${chapterId}-exam`, title: 'Exam review',
       html: ctx.examHTML(ctx.ch, { print })
     } : null;
-    return companionReading(chapterId, { notes, exam, print, openSections, activeSection });
+    const sectionHomework = Object.fromEntries((ctx.homeworkChapter?.sections || []).map(({ num, hw }) => [
+      num, hw.map(item => ctx.itemHTML(item, num, { print })).join('')
+    ]));
+    return companionReading(chapterId, { notes, exam, print, openSections, activeSection, sectionHomework });
   }
 
   function chapterHeading() {
@@ -85,12 +88,12 @@ export function installNotebook(ctx) {
     </div>`;
     if (ctx.ch) {
       html += '<div class="nbactions"><button class="btn" type="button" data-act="expand">Show all solutions</button><button class="btn" type="button" data-act="collapse">Hide all solutions</button></div>';
-      html += '<div class="progress" id="nbProg"></div>';
       if (sourceNotices[ctx.chapterId]) html += '<div class="callout">' + sourceNotices[ctx.chapterId] + '</div>';
       for (const notice of ctx.ch.missingHw || []) html += '<div class="callout"><b>Unavailable:</b> ' + notice + '</div>';
     }
+    if (ctx.homeworkChapter) html += '<div class="progress" id="nbProg"></div>';
     panel.innerHTML = html + chapterReading({ openSections, activeSection });
-    if (ctx.ch) ctx.updateProgress();
+    if (ctx.homeworkChapter) ctx.updateProgress();
   };
 
   ctx.buildPrint = function buildPrint() {

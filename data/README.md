@@ -10,4 +10,6 @@ Normalized records use namespaced IDs such as `note:ch3:3.1a`, `homework:ch3:p31
 
 `provenance.json` records upload hashes, source-content hashes, and source counts. Intentional content edits require reviewing and updating the relevant fingerprint. Feature-only changes should leave source hashes unchanged. Formulas are indexed from concept fields, textbook formula blocks, notebook formulas, worked steps, exam reviews, and formula cards; repeated formulas in distinct source contexts retain their provenance.
 
-The combined registry contains 11 chapters, 108 objectives (86 Companion and 22 supplemental Notebook topics), 57 Notebook sections, 114 homework records, 651 quizzes, 718 flashcards, 570 formula records, and 208 reading and summary records. The Notebook source contributes 71 worked problems, 39 conceptual items, 4 key-term sets, 252 cards, 86 quizzes, and 150 slides.
+The combined registry contains 11 chapters, 108 objectives (86 Companion and 22 supplemental Notebook topics), 57 Notebook sections, 125 homework records, 651 quizzes, 718 flashcards, 581 formula records, and 208 reading and summary records. The Notebook source contributes 71 worked problems, 39 conceptual items, 4 key-term sets, 252 cards, 86 quizzes, and 150 slides.
+
+Chapter 9 homework prompts come from the supplied textbook screenshots, with the recommended list from slide 28 of FIN303_chapter9.pptx. Chapter 9’s worked solutions were prepared for the Studio. The assignment uses Chapter 9’s textbook section IDs and shares the existing Notebook and Homework progress controls.

@@ -350,6 +350,82 @@ try {
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
 
+  await step('Chapter 9 homework is grouped by Notebook topic and shares solved progress across views', async () => {
+    const ids = ['p91', 'p92', 'p93', 'p94', 'p95', 'p911', 'p912', 'p913', 'q93', 'q94', 'st1'];
+    const homeworkId = id => `homework:ch9:${id}`;
+    const card = (panel, id) => panel.locator(`[data-homework-id="${homeworkId(id)}"]`);
+    const notebook = page.locator('#p-notebook');
+    const homework = page.locator('#p-homework');
+    await route('homework', 'ch9');
+    const list = homework.locator('[data-homework-id]');
+    assert.deepEqual((await list.evaluateAll(cards => cards.map(item => item.dataset.homeworkId))).sort(), ids.map(homeworkId).sort());
+    for (const id of ids) {
+      const item = card(homework, id);
+      const record = DB.homework.find(entry => entry.id === homeworkId(id));
+      assert.equal((await item.locator('h4').textContent()).toLowerCase(), record.title.toLowerCase());
+      assert.ok(await item.locator('details.sol').count() > 0);
+      assert.equal(await item.locator('details.sol[open]').count(), 0);
+      if (record.q) {
+        assert.ok(await item.locator('.qbox').evaluate((element, prompt) => {
+          const source = document.createElement('template');
+          source.innerHTML = prompt;
+          return element.textContent.endsWith(source.content.textContent);
+        }, record.q), `Supplied prompt appears on ${record.id}`);
+      }
+    }
+    assert.match(await card(homework, 'p93').innerText(), /Problem 9-3.*Holtzman/s);
+    assert.match(await card(homework, 'q93').innerText(), /Question 9-3.*dividend yield/s);
+    assert.match(await card(homework, 'p94').innerText(), /Problem 9-4.*Holt/s);
+    assert.match(await card(homework, 'q94').innerText(), /Question 9-4.*GE/s);
+    assert.match(await card(homework, 'st1').locator('.qbox').innerText(), /Proxy.*Preferred stock/s);
+
+    await route('notebook', 'ch9');
+    const picker = notebook.getByRole('combobox', { name: 'Jump to section' });
+    const places = [
+      ['9.1', ['st1']],
+      ['9.4', ['q94']],
+      ['9.5', ['p92', 'p93', 'p911', 'p912', 'p913', 'q93']],
+      ['9.6', ['p91', 'p94']],
+      ['9.7', ['p95']],
+    ];
+    const sectionHomework = code => notebook.locator(`[id="source-lo${code}"] .section-homework`);
+    for (const [code, related] of places) {
+      await picker.selectOption(`section-lo${code}`);
+      for (const id of related) assert.equal(await card(sectionHomework(code), id).isVisible(), true, `${id} is visible under LO ${code}`);
+      assert.equal(await sectionHomework(code).locator('details.sol[open]').count(), 0);
+    }
+    await picker.selectOption('section-lo9.1');
+    const keyTerms = card(sectionHomework('9.1'), 'st1').locator('.qbox');
+    assert.match(await keyTerms.innerText(), /Proxy.*Preemptive right/s);
+    assert.doesNotMatch(await keyTerms.innerText(), /Classified stock|Preferred stock/i);
+    await picker.selectOption('section-lo9.5');
+    const concept = card(sectionHomework('9.5'), 'q93');
+    const answer = concept.locator('details.sol');
+    await answer.locator('summary').click();
+    const explanation = await answer.innerText();
+    assert.match(explanation, /dividend yield/i);
+    assert.match(explanation, /capital gains yield/i);
+    await concept.locator('[data-hwdone]').check();
+    await picker.selectOption('section-lo9.6');
+    const problem = card(sectionHomework('9.6'), 'p94');
+    const solution = problem.locator('details.sol:has(.finalans)').last();
+    assert.equal(await solution.locator('.finalans').isVisible(), false);
+    await solution.locator('summary').press('Enter');
+    assert.equal(await solution.locator('.ansv').innerText(), '$59.88');
+    await problem.locator('[data-hwdone]').check();
+
+    await route('homework', 'ch9');
+    for (const id of ['q93', 'p94']) assert.equal(await card(homework, id).locator('[data-hwdone]').isChecked(), true);
+    await card(homework, 'q93').locator('[data-hwdone]').uncheck();
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await card(homework, 'p94').locator('[data-hwdone]').isChecked(), true);
+    await route('notebook', 'ch9');
+    await picker.selectOption('section-lo9.5');
+    assert.equal(await concept.locator('[data-hwdone]').isChecked(), false);
+    await picker.selectOption('section-lo9.6');
+    assert.equal(await problem.locator('[data-hwdone]').isChecked(), true);
+  });
+
   await step('All 57 Study Guide note sections retain immediately related homework', async () => {
     let total = 0;
     for (const chapter of NOTEBOOK_CHAPTERS) {

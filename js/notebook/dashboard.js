@@ -6,7 +6,7 @@ export function installDashboard(ctx) {
     const keys = [];
     c.homework.forEach(p => keys.push(c.id + ':' + p.id));
     c.homeworkConcept.filter(x => x.id !== 'qst3c').forEach(x => keys.push(c.id + ':' + x.id));
-    secs.forEach(s => (s.hw || []).forEach(x => {
+    (c.sections || secs).forEach(s => (s.hw || []).forEach(x => {
       if (ctx.parseHw(x).id === 'st1') keys.push(c.id + ':st1@' + s.num);
     }));
     const hwD = keys.filter(k => ctx.HWDONE[k]).length;
@@ -29,8 +29,9 @@ export function installDashboard(ctx) {
   ctx.updateProgress = function updateProgress() {
     const el = ctx.$('#nbProg');
     if (el) {
-      const s = ctx.chapterStats(ctx.ch);
-      el.innerHTML = 'Notebook: <b>' + s.secD + '/' + s.secT + '</b> sections written · Homework: <b>' + s.hwD + '/' + s.hwT + '</b> solved' + ctx.bar(s.secD, s.secT);
+      const s = ctx.chapterStats(ctx.homeworkChapter);
+      const notes = s.secT ? 'Notebook: <b>' + s.secD + '/' + s.secT + '</b> sections written · ' : '';
+      el.innerHTML = notes + 'Homework: <b>' + s.hwD + '/' + s.hwT + '</b> solved' + ctx.bar(s.secT ? s.secD : s.hwD, s.secT || s.hwT);
     }
     ctx.renderDashboard();
   };

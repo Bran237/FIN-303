@@ -61,7 +61,7 @@ function sectionNavigation(sections, activeSection) {
 }
 
 /** Show textbook excerpts first, followed by the full reading and study material. */
-export function companionReading(chapterId, { notes, exam, print, openSections, activeSection }) {
+export function companionReading(chapterId, { notes, exam, print, openSections, activeSection, sectionHomework }) {
   const idPrefix = print ? 'print-source' : 'source';
   const headingId = `${idPrefix}-${chapterId}`;
   const objectives = CONTENT.learningObjectives.filter(objective => objective.chapterId === chapterId);
@@ -101,12 +101,14 @@ export function companionReading(chapterId, { notes, exam, print, openSections, 
     const ownNotes = relatedNotes.filter(note => note.objectiveIds[0] === objective.id).map(note => note.html).join('');
     const otherNotes = print ? '' : relatedNotes.filter(note => note.objectiveIds[0] !== objective.id).map(note =>
       sectionJump(note.id, 'Notebook ' + note.num + ' · ' + note.title)).join('');
+    const homework = sectionHomework[objective.code];
     const html = `
       <section class="lo" id="${idPrefix}-${objective.id}" aria-labelledby="${idPrefix}-heading-${objective.id}">
         <div class="lo-banner">
           <h3 id="${idPrefix}-heading-${objective.id}">${objective.code} ${escapeHTML(objective.text)}</h3>
         </div>
         ${copyNotes(sourceBlocks, NOTEBOOK_EXCERPTS[objective.code])}
+        ${homework ? '<div class="nbapply section-homework"><h4>Related homework</h4>' + homework + '</div>' : ''}
         ${fullReading}
         ${workedExamples}
       </section>

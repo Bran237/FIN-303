@@ -1,5 +1,6 @@
 import { COURSE_CONTENT } from './course.js';
 import { NOTEBOOK_CHAPTERS } from './notebook-source.js';
+import { CHAPTER_9_ASSIGNMENT } from './chapter-9-assignment.js';
 
 export { COURSE_CONTENT as CONTENT, NOTEBOOK_CHAPTERS };
 
@@ -78,16 +79,19 @@ const notebooks = NOTEBOOK_CHAPTERS.flatMap(chapter => chapter.notebook.map((not
   provenance: provenance(SOURCE_NOTEBOOK, `${chapter.id}.notebook[${index}]`),
 })));
 
-const homework = NOTEBOOK_CHAPTERS.flatMap(chapter => {
+const homeworkChapters = [...NOTEBOOK_CHAPTERS, CHAPTER_9_ASSIGNMENT];
+const homework = homeworkChapters.flatMap(chapter => {
   const records = [...chapter.homework.map(item => ({ ...item, kind: 'worked' })), ...chapter.homeworkConcept.map(item => ({ ...item, kind: 'conceptual' }))];
   if (chapter.st1?.length) records.push({ id: 'st1', title: chapter.st1Title || 'ST-1 Key terms', terms: chapter.st1, questions: chapter.st1q || {}, kind: 'key-terms' });
   return records.map(item => {
     const notes = notebooks.filter(note => note.chapterId === chapter.id && note.homeworkIds.includes(`homework:${chapter.id}:${item.id}`));
-    const ids = [...new Set(notes.flatMap(note => note.learningObjectiveIds))];
+    const sectionIds = (chapter.sections || []).filter(section => section.hw.some(ref => parseHomework(ref) === item.id))
+      .flatMap(section => learningObjectiveIds(chapter.id, section.num, 'companion'));
+    const ids = [...new Set([...notes.flatMap(note => note.learningObjectiveIds), ...sectionIds])];
     return { ...item, id: `homework:${chapter.id}:${item.id}`, sourceId: item.id, chapterId: chapter.id,
       ...link(ids.length ? ids : chapterObjectives(chapter.id), ids.length ? 'section' : 'chapter'),
       notebookSectionIds: notes.map(note => note.id), notebookIds: notes.map(note => note.id),
-      provenance: provenance(SOURCE_NOTEBOOK, `${chapter.id}.${item.kind}.${item.id}`),
+      provenance: provenance(chapter.source || SOURCE_NOTEBOOK, `${chapter.id}.${item.kind}.${item.id}`),
     };
   });
 });
@@ -151,6 +155,14 @@ NOTEBOOK_CHAPTERS.forEach(chapter => {
   chapter.cards.forEach((card, index) => { if (card.k === 'formula') addFormula(chapter.id, card.b, notebookLinks(chapter, `${card.f} ${card.b}`).learningObjectiveIds, SOURCE_NOTEBOOK, `${chapter.id}.cards[${index}].b`, card.f); });
 });
 
+CHAPTER_9_ASSIGNMENT.homework.forEach(problem => {
+  const record = homework.find(item => item.id === `homework:ch9:${problem.id}`);
+  problem.parts.forEach((part, i) => {
+    if (part.f) addFormula('ch9', part.f, record.learningObjectiveIds, CHAPTER_9_ASSIGNMENT.source,
+      `ch9.homework.${problem.id}.parts[${i}].f`, problem.title);
+  });
+});
+
 export const DB = {
   course, chapters, learningObjectives, notebooks, homework,
   quizzes, flashcards, formulas, summaries, textbookSummaries: summaries,
@@ -159,3 +171,4 @@ export const DB = {
 };
 export function getChapter(id) { return chapters[normalizeChapter(id)] || null; }
 export function getNotebookChapter(id) { return NOTEBOOK_CHAPTERS.find(chapter => chapter.id === normalizeChapter(id)) || null; }
+export function getHomeworkChapter(id) { return homeworkChapters.find(chapter => chapter.id === normalizeChapter(id)) || null; }
